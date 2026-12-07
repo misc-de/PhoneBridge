@@ -124,7 +124,7 @@ modules:
         -DCMAKE_PREFIX_PATH=/app -DBUILD_VIEWER=ON -DBUILD_JAVA=OFF -DENABLE_WAYLAND=OFF
         -DENABLE_H264=OFF -DENABLE_NLS=OFF -DENABLE_GNUTLS=ON -DENABLE_NETTLE=ON
         -DENABLE_SYSTEMD=OFF -DENABLE_SELINUX=OFF -DENABLE_PWQUALITY=OFF
-        -DINSTALL_SYSTEMD_UNITS=OFF
+        -DINSTALL_SYSTEMD_UNITS=OFF -DCMAKE_CXX_STANDARD_LIBRARIES='-lpng16 -ljpeg -lz'
       - ninja -C build vncviewer
       - install -Dm755 build/vncviewer/vncviewer /app/bin/vncviewer
     sources:
@@ -134,6 +134,8 @@ modules:
         commit: b555312d70d7ff017f866649a7e7167af4eb8fca
       - type: patch
         path: tigervnc-nettle-4.patch
+      - type: patch
+        path: tigervnc-no-pam.patch
 
   - name: phonebridge
     buildsystem: simple

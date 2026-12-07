@@ -1,0 +1,27 @@
+# The viewer alone: PAM checks passwords for the VNC servers only, and the
+# GNOME SDK has none. Without it the servers' password validator is left out.
+
+diff -ru a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt	2026-12-07 22:28:12.829551958 +0100
++++ b/CMakeLists.txt	2026-12-07 22:28:12.841089509 +0100
+@@ -342,7 +342,7 @@
+ 
+ # Check for PAM library
+ if(UNIX AND NOT APPLE)
+-  find_package(PAM REQUIRED)
++  find_package(PAM)
+ endif()
+ 
+ # Check for SELinux library
+diff -ru a/common/rfb/CMakeLists.txt b/common/rfb/CMakeLists.txt
+--- a/common/rfb/CMakeLists.txt	2026-12-07 22:28:12.830728683 +0100
++++ b/common/rfb/CMakeLists.txt	2026-12-07 22:28:12.841137667 +0100
+@@ -76,7 +76,7 @@
+   target_sources(rfb PRIVATE WinPasswdValidator.cxx)
+ endif(WIN32)
+ 
+-if(UNIX AND NOT APPLE)
++if(UNIX AND NOT APPLE AND PAM_FOUND)
+   target_sources(rfb PRIVATE UnixPasswordValidator.cxx)
+   target_include_directories(rfb SYSTEM PRIVATE ${PAM_INCLUDE_DIRS})
+   target_link_libraries(rfb ${PAM_LIBRARIES})
