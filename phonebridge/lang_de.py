@@ -1559,6 +1559,50 @@ TRANSLATIONS = {
         'Desktop-Sitzung',
     'Desktop session (RDP)':
         'Desktop-Sitzung (RDP)',
+    'Desktop over VNC':
+        'Desktop über VNC',
+    'Desktop over VNC on the phone':
+        'Desktop über VNC auf dem Phone',
+    'Switched on on the phone':
+        'Auf dem Phone eingeschaltet',
+    'VNC viewer on this PC':
+        'VNC-Viewer auf diesem PC',
+    "The phone's own desktop: its apps in windows, with a bar, shown here in a VNC viewer. Phosh goes on as it is on the phone. Log in with the phone's user and PIN.":
+        'Der eigene Desktop des Phones: seine Apps in Fenstern, mit einer Leiste, hier in einem VNC-Viewer gezeigt. Phosh läuft auf dem Phone weiter wie bisher. Anmeldung mit Benutzer und PIN des Phones.',
+    "In the phone's Settings: Remote Access › Desktop over VNC":
+        'In den Einstellungen des Phones: Fernzugriff › Desktop über VNC',
+    'Off - PhoneBridge asks before it switches it on':
+        'Aus – PhoneBridge fragt, bevor es ihn einschaltet',
+    "Log in as “%s” with the phone's PIN":
+        'Anmelden als „%s“ mit der PIN des Phones',
+    'Switch on the desktop over VNC?':
+        'Desktop über VNC einschalten?',
+    "It is off on the phone. Switched on, as in the phone's Settings (Remote Access › Desktop over VNC), it can be reached from the phone itself and from the networks chosen there - by default only over the USB cable - and only with the phone's PIN. PhoneBridge comes in through SSH.":
+        'Er ist auf dem Phone ausgeschaltet. Eingeschaltet, wie in den Einstellungen des Phones (Fernzugriff › Desktop über VNC), erreichen ihn das Phone selbst und die dort gewählten Netzwerke – standardmäßig nur über das USB-Kabel – und nur mit der PIN des Phones. PhoneBridge kommt über SSH hinein.',
+    'Switch on and start':
+        'Einschalten und starten',
+    'The desktop over VNC could not be switched on: %s':
+        'Der Desktop über VNC ließ sich nicht einschalten: %s',
+    'Install the desktop over VNC on the phone':
+        'Desktop über VNC auf dem Phone installieren',
+    "It belongs to the phone's system (plinius-desktop).":
+        'Er gehört zum System des Phones (plinius-desktop).',
+    'Switch on the desktop over VNC':
+        'Desktop über VNC einschalten',
+    "In the phone's Settings: Remote Access › Desktop over VNC. PhoneBridge also switches it on when you start the desktop, after asking.":
+        'In den Einstellungen des Phones: Fernzugriff › Desktop über VNC. PhoneBridge schaltet ihn auch beim Start des Desktops ein, nach einer Rückfrage.',
+    'Install a VNC viewer':
+        'VNC-Viewer installieren',
+    "The desktop opens in TigerVNC's viewer (vncviewer). On this PC:":
+        'Der Desktop öffnet sich im Viewer von TigerVNC (vncviewer). Auf diesem PC:',
+    "The desktop opens in TigerVNC's viewer (vncviewer) - install it with your distribution's package manager.":
+        'Der Desktop öffnet sich im Viewer von TigerVNC (vncviewer) – installiere ihn mit der Paketverwaltung deiner Distribution.',
+    'Opening the VNC viewer …':
+        'Öffne den VNC-Viewer …',
+    'Running - closing the viewer ends it':
+        'Läuft – Schließen des Viewers beendet ihn',
+    'VNC desktop':
+        'VNC-Desktop',
     'End':
         'Beenden',
     'Firewall rule without a password':

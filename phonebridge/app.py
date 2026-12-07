@@ -688,22 +688,28 @@ class PhoneBridgeApp(Adw.Application):
     _webcam_extra = {}      # the tests' camera and sink
     _screen_extra = {}      # the tests' phone side of the screen page
     _rdp_extra = {}         # the tests' phone side and RDP client of the desktop session
+    _vnc_extra = {}         # the tests' VNC viewer and port
 
-    # -- a desktop session of the phone's own (RDP) --------------------------------------
-    def set_rdp(self, dev, on, allow_open=False):
+    # -- a desktop session of the phone's own (RDP, or VNC on the Plinius) ---------------
+    def set_rdp(self, dev, on, allow_open=False, vnc=False):
         """Starts a GNOME desktop on the phone, shown here in an RDP window -
-        or ends it."""
+        or, with vnc, shows the Plinius' own desktop in a VNC viewer - or
+        ends it."""
         old = self.rdp_sessions.pop(dev.id, None)
         if old is not None:
             old.stop()
         if on and dev.online:
-            from .rdp import Desktop
             from .rdp_ui import settings, state_text
             from .rdp_ui import DEFAULT_SIZE
-            size = settings(self).get("desktop_size")
-            session = Desktop(dev, size=size or DEFAULT_SIZE, allow_open=allow_open,
-                              **self._rdp_extra)
-            session.state_text = state_text("starting")
+            if vnc:
+                from .vnc import VncDesktop
+                session = VncDesktop(dev, **self._vnc_extra)
+            else:
+                from .rdp import Desktop
+                size = settings(self).get("desktop_size")
+                session = Desktop(dev, size=size or DEFAULT_SIZE, allow_open=allow_open,
+                                  **self._rdp_extra)
+            session.state_text = state_text("starting", vnc)
             session.open = False
             session.connect("state", self._rdp_state, dev)
             session.connect("stopped", self._rdp_stopped, dev)
@@ -718,7 +724,7 @@ class PhoneBridgeApp(Adw.Application):
         if state == "open":
             session.open = True
         if state != "cores":                # only news for the overview's box
-            session.state_text = state_text(state)
+            session.state_text = state_text(state, getattr(session, "kind", "") == "vnc")
         for listener in list(self.rdp_listeners):
             listener(dev)
 

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """On the screen page: a GNOME desktop of the phone's own, in an RDP window
 here - its size, start and end, and what it needs on the phone and on
-this PC, with the commands that set it up."""
+this PC, with the commands that set it up. On the Volla Phone Plinius it is
+the phone's own desktop over VNC instead (vnc.py)."""
 
 from gi.repository import Adw, Gdk, Gtk
 
@@ -26,10 +27,8 @@ class DesktopPanel(Adw.PreferencesPage):
         self.check = None               # the phone's answer to desktop.check
         self._filling = False
 
-        group = Adw.PreferencesGroup(title=_("Desktop session"), description=_(
-            "A GNOME desktop of the phone's own, shown only here, in a window of its own. "
-            "Phosh goes on as it is on the phone. It is drawn without the graphics chip - "
-            "fine for files, settings and simple apps; videos and animations stutter."))
+        group = Adw.PreferencesGroup()
+        self.group = group
         self.sizes = sizes()
         self.size = Adw.ComboRow(title=_("Resolution"), subtitle=_(
             "Of the desktop on the phone - the window scales it to its own size"),
@@ -50,7 +49,18 @@ class DesktopPanel(Adw.PreferencesPage):
                                  ("client", _("RDP client on this PC"))),
                                 self.explain, self.refresh)
         self.add(self.needs)
+        # the Plinius: its own desktop over VNC
+        self.vnc_needs = NeedsGroup((("plinius_desktop", _("Desktop over VNC on the phone")),
+                                     ("vnc_on", _("Switched on on the phone")),
+                                     ("vnc_client", _("VNC viewer on this PC"))),
+                                    self.explain, self.refresh, visible=False)
+        self.add(self.vnc_needs)
         app.rdp_listeners.append(lambda dev: dev is self.dev and self.update())
+
+    def is_vnc(self):
+        """The Volla Phone Plinius shows its own desktop over VNC."""
+        from .settings_spec import phone_kind
+        return self.dev is not None and phone_kind(self.dev) == "plinius"
 
     # -- the phone -----------------------------------------------------------------------
     def set_device(self, dev):
@@ -84,16 +94,46 @@ class DesktopPanel(Adw.PreferencesPage):
                 "firewall": c.get("firewall") if known else None,
                 "client": client() is not None}
 
+    def vnc_met(self):
+        from .vnc import client
+        c = self.check
+        known = c is not None
+        return {"plinius_desktop": c.get("plinius_desktop") if known else None,
+                "vnc_on": c.get("vnc_on") if known else None,
+                "vnc_client": client() is not None}
+
     def ready(self):
+        if self.is_vnc():
+            m = self.vnc_met()
+            return bool(m["plinius_desktop"] and m["vnc_client"])
         m = self.met()
         return all(m[k] for k in ("gnome_shell", "remote_desktop", "tools", "client"))
 
     def update(self):
         dev = self.dev
+        vnc = self.is_vnc()
+        if vnc:
+            self.group.set_title(_("Desktop over VNC"))
+            self.group.set_description(_(
+                "The phone's own desktop: its apps in windows, with a bar, shown here in a VNC "
+                "viewer. Phosh goes on as it is on the phone. Log in with the phone's user and "
+                "PIN."))
+        else:
+            self.group.set_title(_("Desktop session"))
+            self.group.set_description(_(
+                "A GNOME desktop of the phone's own, shown only here, in a window of its own. "
+                "Phosh goes on as it is on the phone. It is drawn without the graphics chip - "
+                "fine for files, settings and simple apps; videos and animations stutter."))
+        self.size.set_visible(not vnc)
+        self.needs.set_visible(not vnc)
+        self.vnc_needs.set_visible(vnc)
         self.needs.update(self.met(), {"firewall": (
             _("Only the phone itself reaches the desktop's port"),
             _("Optional - without it the port can be reached in the network, guarded by a "
               "password for this session only"))})
+        self.vnc_needs.update(self.vnc_met(), {"vnc_on": (
+            _("In the phone's Settings: Remote Access › Desktop over VNC"),
+            _("Off - PhoneBridge asks before it switches it on"))})
         self._filling = True
         try:
             size = tuple(settings(self.app).get("desktop_size", DEFAULT_SIZE))
@@ -106,8 +146,10 @@ class DesktopPanel(Adw.PreferencesPage):
         online = dev is not None and dev.online
         if session is not None:
             self.state_row.set_title(session.state_text)
-            self.state_row.set_subtitle(_("Port reachable in the network (no firewall rule)")
-                                        if session.open else "")
+            self.state_row.set_subtitle(
+                _("Port reachable in the network (no firewall rule)") if session.open else
+                _("Log in as “%s” with the phone's PIN") % dev.info.get("user", "")
+                if getattr(session, "kind", "") == "vnc" else "")
             self.button.set_label(_("End"))
             self.button.remove_css_class("suggested-action")
             self.button.add_css_class("destructive-action")
@@ -135,6 +177,8 @@ class DesktopPanel(Adw.PreferencesPage):
         if dev.id in self.app.rdp_sessions:
             self.app.set_rdp(dev, False)
             return
+        if self.is_vnc():
+            return self._start_vnc(dev)
         if self.met()["firewall"]:
             self.app.set_rdp(dev, True)
             return
@@ -152,10 +196,60 @@ class DesktopPanel(Adw.PreferencesPage):
         dialog.present(self.get_root())
         return dialog
 
+    def _start_vnc(self, dev):
+        """Starts the viewer - once the desktop over VNC is switched on on the
+        phone, which is asked first."""
+        if self.vnc_met()["vnc_on"]:
+            self.app.set_rdp(dev, True, vnc=True)
+            return None
+        dialog = Adw.AlertDialog(heading=_("Switch on the desktop over VNC?"), body=_(
+            "It is off on the phone. Switched on, as in the phone's Settings (Remote Access › "
+            "Desktop over VNC), it can be reached from the phone itself and from the networks "
+            "chosen there - by default only over the USB cable - and only with the phone's PIN. "
+            "PhoneBridge comes in through SSH."))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("go", _("Switch on and start"))
+        dialog.set_response_appearance("go", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_close_response("cancel")
+        dialog.connect("response", lambda d, r: r == "go" and self._switch_on(dev))
+        dialog.present(self.get_root())
+        return dialog
+
+    def _switch_on(self, dev):
+        def got(result, error):
+            if error is not None:
+                self.app.tell(_("The desktop over VNC could not be switched on: %s")
+                              % text.error(error))
+                return
+            if dev is self.dev:
+                self.check = dict(self.check or {}, **result)
+                self.update()
+            if result.get("vnc_on"):
+                self.app.set_rdp(dev, True, vnc=True)
+
+        dev.request("desktop.vnc_on", {}, got)
+        return True
+
     # -- how to set it up ------------------------------------------------------------------
     def instructions(self, key):
         """(heading, body, command or None) for what is missing."""
         dev = self.dev
+        if key == "plinius_desktop":
+            return on_the_phone(dev, _("Install the desktop over VNC on the phone"), _(
+                "It belongs to the phone's system (plinius-desktop)."),
+                "sudo pacman -S plinius-desktop")
+        if key == "vnc_on":
+            return on_the_phone(dev, _("Switch on the desktop over VNC"), _(
+                "In the phone's Settings: Remote Access › Desktop over VNC. PhoneBridge also "
+                "switches it on when you start the desktop, after asking."),
+                "systemctl --user enable --now plinius-desktop.socket")
+        if key == "vnc_client":
+            from .vnc import install_hint as vnc_hint
+            hint = vnc_hint()
+            return (_("Install a VNC viewer"), _(
+                "The desktop opens in TigerVNC's viewer (vncviewer). On this PC:") if hint else
+                _("The desktop opens in TigerVNC's viewer (vncviewer) - install it with your "
+                  "distribution's package manager."), hint)
         if key == "gnome_shell":
             return on_the_phone(dev, _("Install GNOME Shell on the phone"), _(
                 "The desktop is GNOME's own shell, started without a screen."),
@@ -227,7 +321,10 @@ def size_name(size):
     return "%s (%s)" % (name, ", ".join(tags)) if tags else name
 
 
-def state_text(state):
+def state_text(state, vnc=False):
+    if vnc:
+        return {"starting": _("Opening the VNC viewer …"),
+                "client": _("Running - closing the viewer ends it")}.get(state, state)
     return {"starting": _("Starting GNOME on the phone … (10-30 s)"),
             "open": _("Starting GNOME on the phone … (10-30 s)"),
             "ready": _("Opening the window …"),

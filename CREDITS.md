@@ -16,6 +16,7 @@ phone. Thank you to everyone behind these projects.
 | [GStreamer](https://gstreamer.freedesktop.org) (good, bad, libav) | the phone's screen and the webcam | LGPL-2.1+ |
 | [PipeWire](https://pipewire.org) / [WirePlumber](https://gitlab.freedesktop.org/pipewire/wireplumber) | sound of calls and music at the PC, the PipeWire camera | MIT |
 | [FreeRDP](https://www.freerdp.com) | the client for the phone's desktop session (bundled in the Flatpak, see [NOTICE](NOTICE)) | Apache-2.0 |
+| [TigerVNC](https://tigervnc.org) with [FLTK](https://www.fltk.org) | the viewer for the Volla Phone Plinius' own desktop over VNC (bundled in the Flatpak, see [NOTICE](NOTICE)) | GPL-2.0+ / LGPL-2.0 with exceptions |
 | [v4l2loopback](https://github.com/umlaeute/v4l2loopback) | the virtual webcam | GPL-2.0 |
 | [NetworkManager](https://networkmanager.dev) | joining the phone's hotspot | GPL-2.0+ / LGPL-2.1+ |
 

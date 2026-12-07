@@ -279,6 +279,8 @@ class ScreenPage(Gtk.Box):
             self.quality.set_selected(next((n for n, (k, _l) in enumerate(QUALITY_NAMES)
                                             if k == q), 1))
             desktop = self.mode() == "desktop"
+            self.desktop_mode.set_label(_("Desktop over VNC") if self.desktop.is_vnc()
+                                        else _("Desktop session (RDP)"))
             self.desktop_mode.set_active(desktop)
             self.mirror_mode.set_active(not desktop)
             self.modes.set_visible_child_name(self.mode())

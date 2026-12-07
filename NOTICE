@@ -8,3 +8,16 @@ Copyright the FreeRDP contributors.
 Licensed under the Apache License, Version 2.0:
 https://www.apache.org/licenses/LICENSE-2.0
 Source: https://github.com/FreeRDP/FreeRDP
+
+TigerVNC's viewer (vncviewer) - https://tigervnc.org
+Copyright the TigerVNC contributors.
+Licensed under the GNU General Public License, version 2 or later:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+Source: https://github.com/TigerVNC/tigervnc (tag v1.16.2), with Arch Linux's patch
+for Nettle 4 (flatpak/tigervnc-nettle-4.patch)
+
+FLTK 1.3 (linked into vncviewer) - https://www.fltk.org
+Copyright Bill Spitzak and others.
+Licensed under the GNU Library General Public License, version 2, with exceptions
+that allow static linking: https://www.fltk.org/COPYING.php
+Source: https://github.com/fltk/fltk (release 1.3.11)

@@ -110,7 +110,10 @@ and adapts to it (see [Desktops](#desktops)).
   resolution chosen beforehand (720p upwards). Phosh goes on as it is; the desktop has its
   own D-Bus and dconf database, but the user's files and apps. It is drawn without the
   graphics chip - fine for files, settings and simple apps. What is missing on the phone
-  or the PC is listed, with the commands that set it up.
+  or the PC is listed, with the commands that set it up. The Volla Phone Plinius has a
+  desktop of its own for that (*Desktop over VNC*, drawn with its graphics chip):
+  PhoneBridge shows that one in TigerVNC's viewer instead, through SSH, and switches it on
+  on the phone after asking; the login is the phone's user and PIN.
 - **Screenshot of the phone** - from the panel or window menu, shown on the PC to copy or
   save (while the phone's screen is on and unlocked).
 - **Hotspot** - switch the phone's hotspot from *Settings → Quick settings*, and keep it on
@@ -178,6 +181,7 @@ PhoneBridge looks at the desktop it runs on and adapts:
 | Calls at the PC | `pipewire` (`pw-record`, `pw-play`), `libpulse` (`pactl`) | `pipewire-bin`, `pulseaudio-utils` |
 | The phone's screen | `gst-plugins-good gst-plugins-bad gst-libav` | `gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav` |
 | Desktop session | `freerdp` (FreeRDP 3); on the phone `gnome-shell gnome-remote-desktop` | `freerdp3-x11`; on the phone `gnome-shell gnome-remote-desktop` |
+| Desktop over VNC (Volla Phone Plinius) | `tigervnc` | `tigervnc-viewer` |
 | Webcam | `gst-plugins-bad gst-libav gst-plugin-pipewire`; for every program `v4l2loopback-dkms v4l2loopback-utils` and the kernel's headers (Manjaro: `linuxXY-headers`) | `gir1.2-gstreamer-1.0 gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-pipewire v4l2loopback-dkms v4l2loopback-utils` |
 
 Fedora: `python3-gobject gtk4 libadwaita python3-cairo openssh-clients` (and `libsecret`,
@@ -232,7 +236,8 @@ flatpak run io.github.miscde.PhoneBridge
 
 The Flatpak keeps the phones in the same `~/.config/phonebridge` as an install without it, and
 Flatpak updates it, not PhoneBridge. FreeRDP's client for the desktop session comes along
-(built without H.264: the session falls back to RemoteFX). Not in the Flatpak: the phone's
+(built without H.264: the session falls back to RemoteFX), and TigerVNC's viewer for the
+Plinius' desktop over VNC. Not in the Flatpak: the phone's
 hotspot from the PC (no `nmcli`), loading `v4l2loopback` for the webcam (it works once the
 module is loaded), *Send to the phone* in the file managers' menus, and spotting apps that run
 on this PC too (the sandbox does not see them). Run only one of the two at a time.
@@ -285,7 +290,7 @@ Texts are written in English in the code and translated in `phonebridge/lang_de.
 
 ## Credits
 
-PhoneBridge builds on GTK, libadwaita, PyGObject, OpenSSH, GStreamer, PipeWire and FreeRDP
+PhoneBridge builds on GTK, libadwaita, PyGObject, OpenSSH, GStreamer, PipeWire, FreeRDP and TigerVNC
 on the PC, and on the phone's own stack - ofono, ModemManager, Chatty, GNOME Calls,
 evolution-data-server and more. The full list with links and licenses is in
 [CREDITS.md](CREDITS.md); what the Flatpak bundles is in [NOTICE](NOTICE).

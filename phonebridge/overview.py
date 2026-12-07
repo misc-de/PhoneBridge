@@ -244,6 +244,7 @@ class OverviewPage(Gtk.ScrolledWindow):
         head = Gtk.Box(spacing=8)
         head.append(Gtk.Image(icon_name="computer-symbolic"))
         title = Gtk.Label(label=_("RDP desktop"), xalign=0)
+        self.rdp_title = title
         title.add_css_class("dim-label")
         title.add_css_class("caption")
         head.append(title)
@@ -267,11 +268,13 @@ class OverviewPage(Gtk.ScrolledWindow):
         self.rdp_info.set_visible(session is not None)
         if session is None:
             return
+        self.rdp_title.set_label(_("VNC desktop") if getattr(session, "kind", "") == "vnc"
+                                 else _("RDP desktop"))
         self.rdp_state.set_label(_("Running") if session.since else _("Starting …"))
-        lines = ["%d × %d" % session.size]
+        parts = ["%d × %d" % session.size] if session.size else []
         if session.since:
-            lines[0] += " · " + _("since %s") % time.strftime(
-                "%H:%M", time.localtime(session.since))
+            parts.append(_("since %s") % time.strftime("%H:%M", time.localtime(session.since)))
+        lines = [" · ".join(parts)] if parts else []
         cores = {"on": _("Phone: all cores at work"),
                  "off": _("Phone: saving power until the next input"),
                  "none": _("Phone: cores as the system sets them (no sudo)")}.get(session.cores)

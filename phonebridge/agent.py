@@ -3865,7 +3865,35 @@ def desktop_check():
 
 @command("desktop.check", threaded=True)
 def cmd_desktop_check(agent, args):
-    return desktop_check()
+    return dict(desktop_check(), **vnc_check())
+
+
+# --- the Plinius' own desktop over VNC (vnc.py) -------------------------------------
+
+VNC_SOCKET = "plinius-desktop.socket"
+
+
+def vnc_check():
+    """The Volla Phone Plinius has a desktop for another screen of its own
+    (plinius-desktop: wayvnc on port 5900, switched on in Settings ›
+    Remote Access › Desktop over VNC): whether it is installed and switched
+    on. The paths can be set for the tests."""
+    session = os.environ.get("PHONEBRIDGE_PLINIUS_DESKTOP",
+                             "/usr/lib/plinius-desktop/plinius-desktop-session")
+    systemctl = os.environ.get("PHONEBRIDGE_SYSTEMCTL", "systemctl")
+    installed = os.path.exists(session)
+    return {"plinius_desktop": installed,
+            "vnc_on": installed and run(systemctl, "--user", "is-active", "--quiet",
+                                        VNC_SOCKET) is not None}
+
+
+@command("desktop.vnc_on", threaded=True)
+def cmd_desktop_vnc_on(agent, args):
+    """Switches the desktop over VNC on, as the switch in the phone's
+    Settings does: the user's socket unit, enabled and listening."""
+    run_checked(os.environ.get("PHONEBRIDGE_SYSTEMCTL", "systemctl"), "--user", "enable",
+                "--now", VNC_SOCKET, timeout=20)
+    return vnc_check()
 
 
 # --- the phone's hotspot ----------------------------------------------------------
