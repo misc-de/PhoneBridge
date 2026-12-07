@@ -46,6 +46,7 @@ ID=io.github.miscde.PhoneBridge
 rm -rf "$LIB/phonebridge"
 install -d "$LIB/phonebridge" "$LOCAL/bin" "$LOCAL/share/applications"
 install -m644 phonebridge/*.py "$LIB/phonebridge/"
+install -Dm644 -t "$LIB/phonebridge/icons" phonebridge/icons/*.svg
 echo "${version:-unknown}" > "$LIB/VERSION"
 install -m755 bin/phonebridge "$LOCAL/bin/"
 BIN=$LOCAL/bin/phonebridge

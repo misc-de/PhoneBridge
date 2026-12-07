@@ -24,6 +24,26 @@ from phonebridge import config, i18n  # noqa: E402
 
 from .support import ANNA, Home, run_loop_until  # noqa: E402
 
+
+def _list_rows(listbox):
+    """The rows of a Gtk.ListBox, in order."""
+    n = 0
+    while (row := listbox.get_row_at_index(n)) is not None:
+        yield row
+        n += 1
+
+
+def _descendants(widget):
+    """Every widget below one, depth first."""
+    stack = [widget]
+    while stack:
+        w = stack.pop()
+        yield w
+        child = w.get_first_child()
+        while child is not None:
+            stack.append(child)
+            child = child.get_next_sibling()
+
 HAVE_DISPLAY = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
@@ -428,6 +448,7 @@ class Pages(unittest.TestCase):
 
     def test_sip_account(self):
         page = self.win.settings
+        page.panel_list.select_row(self.panel_rows()["apps"])     # where the accounts are
         holder = {}
         with mock.patch.object(Adw.Dialog, "present", lambda d, parent=None: holder.update(d=d)):
             page.edit_sip(None)
@@ -438,6 +459,11 @@ class Pages(unittest.TestCase):
         editor.password.set_text("geheim")
         editor.name.set_text("Private")
         editor.protocol.set_selected(2)                       # TLS
+        self.assertTrue(editor.save.get_sensitive())
+        self.answer.queue.append("ok")
+        with mock.patch.object(self.dev, "request", lambda c, a, cb: cb(None, "denied")):
+            editor._save()                                    # refused: the editor stays
+        self.assertEqual(self.answer.seen[-1], "Not saved")
         self.assertTrue(editor.save.get_sensitive())
         editor._save()
         self.wait(lambda: page.sip_group.rows_)
@@ -450,36 +476,212 @@ class Pages(unittest.TestCase):
         page.delete_sip({"id": "me@voip.example.net", "display_name": "Private",
                          "user": "me", "host": "voip.example.net"})
         self.wait(lambda: not page.sip_group.rows_)
+        page.load(force=True)                                   # the accounts with the rest
+        with mock.patch.object(type(self.dev), "online", False, create=True):
+            page.load_sip()                                     # not while the phone is away
 
     # -- the phone's settings follow the phone; PhoneBridge's own in a dialog ----------
-    def section_rows(self):
-        page, rows, n = self.win.settings, {}, 0
-        while (row := page.section_list.get_row_at_index(n)) is not None:
-            rows[row.section["id"]] = row
-            n += 1
-        return rows
+    def panel_rows(self):
+        return {row.panel["id"]: row for row in self.win.settings.panel_rows()}
 
     def test_settings_follow_the_phone(self):
         page = self.win.settings
-        rows = self.section_rows()
+        rows = self.panel_rows()
         self.assertFalse({"pc", "webcam", "backup"} & set(rows))   # in the dialog now
-        # the test's "phone" is this PC with nothing to go by: another Phosh phone
-        self.assertFalse(rows["assistant"].get_visible())
+        # the test's "phone" is this PC with nothing to go by: another Phosh phone,
+        # with GNOME Settings' panels and Phosh Mobile Settings' below
+        self.assertIn("display", rows)
+        self.assertIn("m-lockscreen", rows)
+        self.assertNotIn("p-ai", rows)
         self.assertEqual(page.side_title.get_subtitle(), "Phosh phone")
         hello = self.dev.hello
         self.addCleanup(lambda: (setattr(self.dev, "hello", hello), page.device_changed()))
         self.dev.hello = dict(hello, phone={"kind": "plinius", "model": "Volla Phone Plinius"})
         page.device_changed()
-        self.assertTrue(rows["assistant"].get_visible())
+        rows = self.panel_rows()
+        self.assertIn("p-ai", rows)
+        self.assertNotIn("display", rows)
         self.assertEqual(page.side_title.get_subtitle(), "Volla Phone Plinius")
-        page.section_list.select_row(rows["assistant"])
-        self.assertEqual(page.stack.get_visible_child_name(), "assistant")
-        # the FLX1 has no assistant: back to the first section
+        # the sections are named as on the phone
+        page.panel_list.invalidate_headers()
+        headers = [row.get_header().get_label() for row in rows.values()
+                   if isinstance(row.get_header(), Gtk.Label)]
+        self.assertEqual(headers, ["Connections", "Phone", "Apps", "Security", "System",
+                                   "Mobile Settings"])
+        page.panel_list.select_row(rows["p-ai"])
+        self.assertEqual(page.nav.get_visible_page().get_title(), "AI")
+        self.assertEqual(page.content.get_title(), "AI")
+        # a row with an arrow opens its subpage
+        wake = next(i for g in page.built["p-ai"][1] for i in g.items
+                    if getattr(i, "nav_page", None))
+        wake.widget.activate()
+        self.assertEqual(page.nav.get_visible_page().get_title(), "Wake Word")
+        # the FLX1 has GNOME's list: back to the first panel
         self.dev.hello = dict(hello, phone={"kind": "flx1", "model": "FuriLabs FLX1s"})
         page.device_changed()
-        self.assertFalse(rows["assistant"].get_visible())
-        self.assertIs(page.section_list.get_selected_row(), rows["quick"])
+        rows = self.panel_rows()
+        self.assertNotIn("p-ai", rows)
+        self.assertIs(page.panel_list.get_selected_row(), rows["quick"])
         self.assertEqual(page.side_title.get_subtitle(), "FuriLabs FLX1s")
+        page.panel_list.invalidate_headers()
+        self.assertTrue(isinstance(rows["network"].get_header(), Gtk.Separator))
+        self.assertTrue(isinstance(rows["display"].get_header(), Gtk.Separator))
+        self.assertIsNone(rows["power"].get_header())            # same block as Displays
+        self.assertTrue(isinstance(rows["apps"].get_header(), Gtk.Separator))   # the next block
+        self.assertIn(page.quick.groups[0], list(_descendants(page)))
+
+    def test_settings_show_what_the_phone_has(self):
+        page = self.win.settings
+        page.values.clear()                     # the phone's answer, not one from before
+        page.load(force=True)
+        self.wait(lambda: page.values)
+        rows = self.panel_rows()
+        # this PC has GNOME's schemas, but no Phosh compositor or FuriOS
+        self.assertTrue(rows["appearance"].get_visible())
+        self.assertFalse(rows["m-compositor"].get_visible())
+        page.panel_list.select_row(rows["appearance"])
+        dark = next(r for r in page.rows if r.key == "color-scheme")
+        self.assertTrue(dark.widget.get_visible())
+        dark.widget.set_active(not dark.widget.get_active())
+        self.wait(lambda: page.values[dark.id]["value"] == (
+            "prefer-dark" if dark.widget.get_active() else "default"))
+        # a subpage without anything the phone has goes, and so does its group
+        page.panel_list.select_row(rows["privacy"])
+        groups = page.built["privacy"][1]
+        history = next(i for i in groups[0].items if i.widget.get_title() == "File History &amp; Trash")
+        self.assertTrue(history.widget.get_visible())
+        self.assertTrue(groups[1].get_visible())                 # Devices: the cameras
+        for key in page.values:
+            if key.startswith(("org.gnome.desktop.privacy ", "io.furios.camera ")):
+                page.values[key] = None
+        page._refresh(groups)
+        self.assertFalse(history.widget.get_visible())
+        self.assertFalse(groups[1].get_visible())
+        # a panel built once is kept; one that has nothing left gives way to the first
+        built = page.built["privacy"][0]
+        page.panel_list.select_row(rows["appearance"])
+        page.panel_list.select_row(rows["privacy"])
+        self.assertIs(page.nav.get_visible_page(), built)
+        page.values = {k: None for k in page.values}
+        page._show_panels()
+        self.assertFalse(rows["privacy"].get_visible())
+        self.assertIs(page.panel_list.get_selected_row(), rows["quick"])
+        # a row that needs a feature of the hardware
+        req = {"requires": ("io.furios.gesture", "glove-mode-supported")}
+        self.assertFalse(page._required(req))
+        page.values["io.furios.gesture glove-mode-supported"] = {"value": True}
+        self.assertTrue(page._required(req))
+        # the search over every key sits in the header
+        holder = {}
+        with mock.patch.object(Adw.Dialog, "present", lambda d, parent=None: holder.update(d=d)):
+            page.search_button.emit("clicked")
+        self.assertIn("d", holder)
+
+    def test_setting_a_value(self):
+        from phonebridge.phone_settings import SettingRow
+        page = self.win.settings
+        row = SettingRow(page, "switch", "org.example.app", "flag", "Flag", None,
+                         {"path": "/org/example/"})
+        sent, toasts = [], []
+        with mock.patch.object(self.dev, "request",
+                               lambda c, a, cb=None: sent.append((a, cb))), \
+                mock.patch.object(self.app, "toast", toasts.append):
+            with mock.patch.object(type(self.dev), "online", False, create=True):
+                page.set_value(row)                    # not while the phone is away
+            self.assertEqual(sent, [])
+            page.set_value(row)
+            args, done = sent[0]
+            self.assertEqual(args, {"schema": "org.example.app", "key": "flag",
+                                    "value": False, "path": "/org/example/"})
+            done(None, "denied")
+            self.assertEqual(len(toasts), 1)
+            done({"value": True, "range": ["type", []]}, None)
+            self.assertTrue(row.widget.get_active())
+            self.assertTrue(row.widget.get_visible())
+            with mock.patch.object(page, "dev", None):
+                done({"value": False, "range": ["type", []]}, None)   # another phone now
+            self.assertTrue(row.widget.get_active())
+
+    def test_every_key_of_the_phone(self):
+        from phonebridge.phone_settings import SettingsBrowser
+        browser = SettingsBrowser(self.app, self.dev)
+        browser.search.set_text("co")
+        browser._on_search()
+        browser._on_search()                                  # the earlier one dropped
+        GLib.source_remove(browser._search_source)
+        self.assertFalse(browser._run_search())               # too short to ask
+        self.assertFalse(browser.list.get_visible())
+        browser.search.set_text("color-scheme")
+        browser._run_search()
+        self.wait(lambda: browser.list.get_row_at_index(0) is not None)
+        row = next(r for r in _list_rows(browser.list)
+                   if r.info["schema"] == "org.gnome.desktop.interface")
+        bodies = []
+
+        def change(dialog):
+            bodies.append(dialog.get_body())
+            dialog.get_extra_child().set_text("'prefer-light'")
+            return "save"
+        self.answer.queue.append(change)
+        browser._on_row(browser.list, row)
+        self.wait(lambda: any(r.info["text"] == "'prefer-light'"
+                              for r in _list_rows(browser.list)))
+        self.assertIn("Allowed: 'default'", bodies[0])
+        row = next(r for r in _list_rows(browser.list)
+                   if r.info["schema"] == "org.gnome.desktop.interface")
+        self.answer.queue.append("reset")                    # back to the default
+        browser._on_row(browser.list, row)
+        self.wait(lambda: any(r.info["schema"] == "org.gnome.desktop.interface"
+                              and r.info["default"] for r in _list_rows(browser.list)))
+        browser._changed(None, "denied")                      # an error says so
+        self.assertEqual(self.answer.seen[-1], "Not saved")
+        # a range, and a key with neither summary nor description
+        self.answer.queue.append(lambda d: bodies.append(d.get_body()) or "cancel")
+        browser._on_row(None, mock.Mock(info=dict(row.info, range=["range", [1, 9]],
+                                                  description="", summary="")))
+        self.wait(lambda: len(bodies) == 2)
+        self.assertIn("From 1 to 9", bodies[1])
+        with mock.patch.object(self.dev, "request", lambda c, a, cb: cb(None, "gone")):
+            browser._run_search()
+        self.assertEqual(browser.hint.get_label(), "gone")
+        answers = []
+        with mock.patch.object(self.dev, "request", lambda c, a, cb: answers.append(cb)):
+            browser._run_search()
+            browser._run_search()
+        answers[0]([], None)                                  # overtaken: ignored
+        self.assertEqual(browser.hint.get_label(), "gone")
+        answers[1]([], None)
+        self.assertEqual(browser.hint.get_label(), "Nothing found.")
+        answers[1]([dict(row.info, default=True)] * 200, None)
+        self.assertEqual(browser.hint.get_label(), "Only the first 200 hits.")
+
+    def test_notifications_per_app(self):
+        page = self.win.settings
+        page.panel_list.select_row(self.panel_rows()["notifications"])
+        apps = [{"name": "Chats", "installed": True, "path": "/x/", "values": {
+                    "enable": True, "show-banners": True, "enable-sound-alerts": True,
+                    "show-in-lock-screen": False, "details-in-lock-screen": False,
+                    "force-expanded": False}},
+                {"name": "Gone", "installed": False, "path": "/y/", "values": {}}]
+        page._got_apps(apps, None)
+        self.assertEqual(len(page.apps_group.app_rows), 1)
+        page.apps_group.app_rows[0].activate()
+        sub = page.nav.get_visible_page()
+        self.assertEqual(sub.get_title(), "Chats")
+        switches = {w.get_subtitle(): w for w in _descendants(sub)
+                    if isinstance(w, Adw.SwitchRow)}
+        self.assertEqual(len(switches), 6)
+        sent = []
+        with mock.patch.object(self.dev, "request", lambda c, a, cb=None: sent.append(a)):
+            switches["Show notifications on lock screen"].set_active(True)
+        self.assertEqual(sent[0]["key"], "show-in-lock-screen")
+        self.assertTrue(apps[0]["values"]["show-in-lock-screen"])
+        page._set_app(apps[0], "show-in-lock-screen", True)   # no change, nothing sent
+        self.assertEqual(len(sent), 1)
+        # read again: the rows are the phone's new answer
+        page._got_apps(apps[:1] + [dict(apps[0], name="Calls", path="/z/")], None)
+        self.assertEqual([r.get_title() for r in page.apps_group.app_rows], ["Chats", "Calls"])
+        page.load(force=True)
 
     def test_main_menu(self):
         actions = []

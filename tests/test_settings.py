@@ -14,43 +14,58 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
 from phonebridge import agent  # noqa: E402
-from phonebridge.settings_spec import (PHONES, SECTIONS, keys_of, phone_kind,  # noqa: E402
-                                       phone_model, shown_on)
+from phonebridge.settings_spec import (GNOME, PANELS, PHONES, PLINIUS, keys_of,  # noqa: E402
+                                       layout, phone_kind, phone_model, schema_names)
 
 
 HAVE_DISPLAY = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+KINDS = {"switch", "choice", "enum", "spin", "scale", "flag", "entry", "page"}
+
+
+def rows_of(groups):
+    """Every row of some groups, those on subpages too."""
+    for _title, _desc, rows in groups:
+        for row in rows:
+            yield row
+            if row[0] == "page":
+                yield from rows_of(row[4])
 
 
 class Spec(unittest.TestCase):
     def test_well_formed(self):
-        ids = [s["id"] for s in SECTIONS]
-        self.assertEqual(len(ids), len(set(ids)))
-        kinds = {"switch", "choice", "enum", "spin", "scale", "flag", "entry"}
-        for section in SECTIONS:
-            for _title, _desc, rows in section.get("groups", ()):
-                for row in rows:
-                    self.assertEqual(len(row), 6, row)
-                    self.assertIn(row[0], kinds, row)
-                    if row[0] == "switch" and row[4] is not None:
-                        self.assertEqual(len(row[4]), 2, row)
+        for pid, panel in PANELS.items():
+            self.assertEqual(panel["id"], pid)
+            self.assertTrue(panel["title"] and panel["icon"], pid)
+            for row in rows_of(panel["groups"]):
+                self.assertEqual(len(row), 6, row)
+                self.assertIn(row[0], KINDS, row)
+                if row[0] == "switch" and row[4] is not None:
+                    self.assertEqual(len(row[4]), 2, row)
+                if row[5].get("not_off"):
+                    self.assertIsNotNone(row[4], row)
+                if row[0] == "page":
+                    self.assertIsNone(row[1], row)
 
-    def test_phones_named_are_known(self):
-        for section in SECTIONS:
-            for kind in section.get("phones", ()):
-                self.assertIn(kind, PHONES, section["id"])
+    def test_layouts(self):
+        for sections in (PLINIUS, GNOME):
+            ids = [pid for _title, pids in sections for pid in pids]
+            self.assertEqual(len(ids), len(set(ids)))
+            self.assertTrue(all(pid in PANELS for pid in ids))
+            self.assertEqual(ids[0], "quick")
+            # Phosh Mobile Settings at the end, on every phone
+            self.assertEqual(sections[-1][0], "Mobile Settings")
+        # the Plinius's sections are named as on the phone, GNOME's are lines
+        self.assertEqual([t for t, _ids in PLINIUS[1:-1]],
+                         ["Connections", "Phone", "Apps", "Security", "System"])
+        self.assertTrue(all(t == "" for t, _ids in GNOME[1:-1]))
+        self.assertIs(layout("plinius"), PLINIUS)
+        self.assertIs(layout("flx1"), GNOME)
+        self.assertIs(layout("phosh"), GNOME)
         # PhoneBridge's own settings are not among the phone's
-        self.assertFalse({"pc", "backup", "webcam"} & {s["id"] for s in SECTIONS})
-
-    def test_sections_follow_the_phone(self):
-        assistant = next(s for s in SECTIONS if s["id"] == "assistant")
-        self.assertTrue(shown_on(assistant, "plinius"))
-        self.assertFalse(shown_on(assistant, "flx1"))
-        self.assertFalse(shown_on(assistant, "phosh"))
-        appearance = next(s for s in SECTIONS if s["id"] == "appearance")
-        self.assertTrue(all(shown_on(appearance, k) for k in PHONES))
+        self.assertFalse({"pc", "backup", "webcam"} & set(PANELS))
 
     def test_kind_and_model_of_a_device(self):
         dev = mock.Mock(hello=None)
@@ -65,12 +80,28 @@ class Spec(unittest.TestCase):
         dev.hello = {"phone": {"kind": "toaster", "model": "Brand X"}}
         self.assertEqual(phone_kind(dev), "phosh")        # a kind this side does not know
         self.assertEqual(phone_model(dev), "Brand X")
+        self.assertIn(PHONES[0], ("flx1", "plinius", "phosh"))
 
-    def test_keys_of_with_requirements(self):
-        screen = next(s for s in SECTIONS if s["id"] == "screen")
-        keys = keys_of(screen)
+    def test_schema_names(self):
+        """Phosh 0.59 renamed its schemas: the new name first, then the old."""
+        self.assertEqual(schema_names("mobi.phosh.shell"), ["mobi.phosh.shell", "sm.puri.phosh"])
+        self.assertEqual(schema_names("mobi.phosh.shell.lockscreen"),
+                         ["mobi.phosh.shell.lockscreen", "sm.puri.phosh.lockscreen"])
+        self.assertEqual(schema_names("mobi.phosh.plugins.upcoming-events"),
+                         ["mobi.phosh.plugins.upcoming-events",
+                          "sm.puri.phosh.plugins.upcoming-events"])
+        self.assertEqual(schema_names("mobi.phosh.osk"), ["mobi.phosh.osk"])
+
+    def test_keys_of_with_requirements_and_old_names(self):
+        keys = keys_of(GNOME)
         self.assertIn(["io.furios.gesture", "glove-mode-supported"], keys)
+        self.assertIn(["mobi.phosh.shell.lockscreen", "shuffle-keypad"], keys)
+        self.assertIn(["sm.puri.phosh.lockscreen", "shuffle-keypad"], keys)
+        # subpages' keys too, every key once
+        self.assertIn(["org.gnome.system.proxy.http", "port"], keys)
         self.assertEqual(len(keys), len({" ".join(k) for k in keys}))
+        self.assertIn(["org.plinius.ai", "data-access"], keys_of(PLINIUS))
+        self.assertNotIn(["org.plinius.ai", "data-access"], keys)
 
 
 class WhichPhone(unittest.TestCase):
@@ -227,6 +258,68 @@ class Rows(unittest.TestCase):
         self.assertFalse(row.widget.get_visible())
         row.show({"value": False, "range": ["type", []]}, required=True)
         self.assertTrue(row.widget.get_visible())
+
+    def test_switch_between_two_values(self):
+        row, page = self.row("switch", "org.gnome.desktop.background", "picture-options",
+                             "Wallpaper", ("zoom", "none"), {"not_off": True})
+        page.updating = True
+        row.show({"value": "spanned", "range": ["type", []]})
+        self.assertTrue(row.widget.get_active())           # anything but "none" is on
+        row.show({"value": "none", "range": ["type", []]})
+        self.assertFalse(row.widget.get_active())
+        self.assertEqual(row.value(None), "none")
+        row.widget.set_active(True)
+        self.assertEqual(row.value(None), "zoom")
+
+    def test_choice_keeps_a_foreign_text(self):
+        row, page = self.row("choice", "org.gnome.desktop.interface", "clock-format", "Clock",
+                             (("24h", "24-hour"), ("12h", "AM / PM")), {})
+        page.updating = True
+        row.show({"value": "dozen", "range": ["type", []]})
+        self.assertEqual(row.values, ["24h", "12h", "dozen"])
+
+    def test_spin_waits_for_the_last_change(self):
+        row, page = self.row("spin", "sm.puri.phosh.lockscreen", "lock-delay", "Lock after",
+                             (0, 600, 5, 0), {"unit": "seconds"})
+        self.assertEqual(row.widget.get_subtitle(), "seconds")
+        page.updating = True
+        row.show({"value": 30, "range": ["type", []]})
+        self.assertEqual(row.value(None), 30)
+        self.assertEqual(row._source, 0)                    # shown, not sent
+        page.updating = False
+        row.widget.set_value(35)
+        first = row._source
+        row.widget.set_value(40)
+        self.assertNotEqual(row._source, first)              # the earlier one dropped
+        GLib.source_remove(row._source)
+        self.assertFalse(row._fire())
+        page.set_value.assert_called_once_with(row)
+        self.assertEqual(row._source, 0)
+
+    def test_scale_and_entry(self):
+        row, page = self.row("scale", "org.gnome.desktop.a11y.magnifier", "mag-factor",
+                             "Magnification", (1.0, 20.0), {})
+        page.updating = True
+        row.show({"value": 2.5, "range": ["type", []]})
+        self.assertEqual(row.value(None), 2.5)
+        row, page = self.row("entry", "org.plinius.assist", "command", "Command & more",
+                             None, {"subtitle": "Run <this>"})   # an entry has no subtitle
+        self.assertEqual(row.widget.get_title(), "Command &amp; more")
+        page.updating = True
+        row.show({"value": "plinius-assist", "range": ["type", []]})
+        self.assertEqual(row.value(None), "plinius-assist")
+
+    def test_subpage_row(self):
+        from phonebridge.phone_settings import SubPage
+        page = mock.Mock()
+        page.page_of.return_value = ("nav", ["group"])
+        sub = SubPage(page, "Date & Time", (), {"subtitle": "Zone & clock",
+                                                 "icon": "preferences-system-time-symbolic"})
+        self.assertEqual(sub.widget.get_title(), "Date &amp; Time")
+        self.assertEqual(sub.widget.get_subtitle(), "Zone &amp; clock")
+        page.page_of.assert_called_once_with("Date & Time", ())
+        sub.widget.emit("activated")
+        page.nav.push.assert_called_once_with("nav")
 
 
 if __name__ == "__main__":

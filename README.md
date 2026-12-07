@@ -34,7 +34,7 @@ and adapts to it (see [Desktops](#desktops)).
 | <a href="data/screenshots/phone.png"><img src="data/screenshots/phone.png" alt="Telephone: the line to call over chosen from two SIM cards and a SIP account, dial pad and recent calls with a voice message"></a><br>**Telephone** - the line to call over (SIM 1, SIM 2, SIP), dial pad and recent calls | <a href="data/screenshots/messages.png"><img src="data/screenshots/messages.png" alt="Messages: a conversation open beside the list of conversations, unread ones marked"></a><br>**Messages** - a conversation, the others by day |
 | <a href="data/screenshots/contacts.png"><img src="data/screenshots/contacts.png" alt="Contacts: a contact with its numbers and addresses, and its calls, messages and appointments"></a><br>**Contacts** - a contact with its calls, messages and appointments | <a href="data/screenshots/calendar.png"><img src="data/screenshots/calendar.png" alt="Appointments: month view and agenda"></a><br>**Appointments** - month and agenda |
 | <a href="data/screenshots/files.png"><img src="data/screenshots/files.png" alt="Files: the phone's home folder"></a><br>**Files** - the phone's home folder | <a href="data/screenshots/screen.png"><img src="data/screenshots/screen.png" alt="Screen: sharing the phone's screen, or a desktop session over RDP"></a><br>**Screen** - screen sharing or a desktop session |
-| <a href="data/screenshots/settings.png"><img src="data/screenshots/settings.png" alt="Settings: quick settings of the phone"></a><br>**Settings** - the phone's settings | |
+| <a href="data/screenshots/settings.png"><img src="data/screenshots/settings.png" alt="Settings: the phone's settings, laid out like GNOME Settings"></a><br>**Settings** - the phone's settings | |
 
 ## Features
 
@@ -61,15 +61,16 @@ and adapts to it (see [Desktops](#desktops)).
   go back with one click), play music right there (a double click; it plays on while the
   folders change), download, upload (also by dragging files onto the window), new
   folder, rename, delete. Transfers show their progress and can be cancelled.
-- **Settings** - the phone's settings, below its model's name: quick switches (mobile data,
-  Wi-Fi, volume, ring and power profile, find the phone), and its own settings section by
-  section: appearance, screen and power, lock screen, notifications (per app too), sound and
-  vibration, GNOME Calls and its SIP accounts, Chatty, contacts, calendar reminders,
-  keyboard, privacy and location - plus a search over every GSettings key. On the FLX1 its
-  gestures and sensors as well; on the Plinius its home screen (camera notch, app overview),
-  the animation over the background, always-on display, flip cover, the keyboard's look and
-  speech to text, and a section *Assistant*: voice assistant, wake word, access to data,
-  online sources, the assistant button and speech output.
+- **Settings** - the phone's settings, laid out like the phone's own settings app and below
+  its model's name: quick switches (mobile data, Wi-Fi, volume, ring and power profile, find
+  the phone), then the panels of its GNOME Settings with their sections, icons, groups and
+  subpages. On the Plinius that is its own list - Connections, Phone, Apps, Security, System:
+  display and home screen, keyboard and assistant button, AI with wake word and access to
+  data, speech output, lock and unlock and more; on the FLX1 and other Phosh phones GNOME's -
+  displays with FuriOS' gestures, power, appearance, apps (GNOME Calls with its SIP accounts,
+  Chatty, contacts, calendar), notifications per app, privacy and security. Below them the
+  panels of Phosh Mobile Settings. A panel the phone has nothing of stays hidden; a search
+  over every GSettings key sits above the list.
 - **PhoneBridge settings** - what PhoneBridge itself does, apart from the phone's settings
   (*Menu → PhoneBridge settings …*, Ctrl+,): calls at the PC, the webcam and the photo
   backup for the phone chosen; notifications, the clipboard, the start at login, updates

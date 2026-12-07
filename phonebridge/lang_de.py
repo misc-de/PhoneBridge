@@ -51,24 +51,18 @@ TRANSLATIONS = {
         '1 Tag vorher',
     '1 hour before':
         '1 Stunde vorher',
-    '12 hours (AM/PM)':
-        '12 Stunden (AM/PM)',
     '15 minutes before':
         '15 Minuten vorher',
     '2 days before':
         '2 Tage vorher',
     '2 hours before':
         '2 Stunden vorher',
-    '24 hours':
-        '24 Stunden',
     '30 minutes before':
         '30 Minuten vorher',
     '5 minutes before':
         '5 Minuten vorher',
     'About PhoneBridge':
         'Über PhoneBridge',
-    'Accent colour':
-        'Akzentfarbe',
     'Add email address':
         'E-Mail-Adresse hinzufügen',
     'Add number':
@@ -83,16 +77,12 @@ TRANSLATIONS = {
         'Adresse (IP oder Hostname)',
     'Address book':
         'Adressbuch',
-    'After':
-        'Nach',
     'Agenda':
         'Agenda',
     'All %d messages of this conversation are deleted on the phone, for good. Chatty restarts for it for a moment.':
         'Alle %d Nachrichten dieser Unterhaltung werden auf dem Phone endgültig gelöscht. Chatty startet dafür kurz neu.',
     'All day':
         'Ganztägig',
-    'All GNOME settings':
-        'Alle GNOME-Einstellungen',
     'Allowed: %s':
         'Erlaubt: %s',
     'Also for events already past':
@@ -107,38 +97,22 @@ TRANSLATIONS = {
         'Darstellung',
     'Appointments':
         'Termine',
-    'Apps may use the camera':
-        'Apps dürfen die Kamera nutzen',
-    'Apps may use the microphone':
-        'Apps dürfen das Mikrofon nutzen',
     'April':
         'April',
     'As soon as a call is connected':
         'Sobald ein Gespräch zustande kommt',
-    'As the language has it':
-        'Wie in der Sprache üblich',
     'Ask for delivery reports':
         'Zustellberichte anfordern',
-    'Ask for the PIN to unlock':
-        'Zum Entsperren nach der PIN fragen',
-    'At most':
-        'Höchstens',
-    'At once':
-        'Sofort',
     'At the start':
         'Zu Beginn',
     'August':
         'August',
-    'Automatic brightness':
-        'Automatische Helligkeit',
     'Balanced':
         'Ausgeglichen',
     'Banners':
         'Banner',
     'Battery':
         'Akku',
-    'Battery percentage':
-        'Akkustand in Prozent',
     'Birthday':
         'Geburtstag',
     'Birthday (e.g. 24.12.1990)':
@@ -149,12 +123,8 @@ TRANSLATIONS = {
         'Geburts- und Jahrestage',
     'Blue':
         'Blau',
-    'Bright light from':
-        'Helles Licht ab',
     'Calendar':
         'Kalender',
-    'Calendar (GNOME Calendar)':
-        'Kalender (GNOME Kalender)',
     'Calendar: %s':
         'Kalender: %s',
     'Call %s':
@@ -181,12 +151,8 @@ TRANSLATIONS = {
         'Wählt …',
     'Calls':
         'Anrufe',
-    'Calls (GNOME Calls)':
-        'Anrufe (GNOME Calls)',
     'Calls at the PC':
         'Telefonieren am PC',
-    'Camera flash instead of the notification light':
-        'Kamerablitz statt Benachrichtigungs-LED',
     'Camera may keep running in the background':
         'Kamera darf im Hintergrund weiterlaufen',
     'Cancel':
@@ -217,8 +183,6 @@ TRANSLATIONS = {
         'Stadt',
     'Clear out stuck SMS':
         'Hängende SMS aufräumen',
-    'Clock':
-        'Uhr',
     'Close':
         'Schließen',
     'Company':
@@ -247,8 +211,6 @@ TRANSLATIONS = {
         'Geburtstage der Kontakte',
     'Contacts':
         'Kontakte',
-    'Contacts (GNOME Contacts)':
-        'Kontakte (GNOME Kontakte)',
     'Conversation':
         'Unterhaltung',
     'Conversation with %s deleted':
@@ -259,10 +221,6 @@ TRANSLATIONS = {
         'Land',
     'Create an SSH key on this PC':
         'SSH-Schlüssel auf diesem PC erzeugen',
-    'Dark style':
-        'Dunkles Design',
-    'Date in the clock':
-        'Datum in der Uhr',
     'days':
         'Tage',
     'Days ahead':
@@ -287,14 +245,10 @@ TRANSLATIONS = {
         'Sprachnachricht löschen',
     'Delete “%s”?':
         '„%s“ löschen?',
-    'Details on the lock screen':
-        'Details auf dem Sperrbildschirm',
     'Devices':
         'Geräte',
     'Dial':
         'Wählen',
-    'Dim the screen first':
-        'Bildschirm vorher abdunkeln',
     'Display name':
         'Anzeigename',
     'Done':
@@ -311,30 +265,16 @@ TRANSLATIONS = {
         'Kontakt bearbeiten',
     'Email':
         'E-Mail',
-    'Emergency calls from the lock screen':
-        'Notrufe vom Sperrbildschirm',
     'Emergency information':
         'Notfallinformationen',
     'empty':
         'leer',
-    'Empty the trash by itself':
-        'Papierkorb automatisch leeren',
     'Encrypt calls':
         'Gespräche verschlüsseln',
     'Ends':
         'Ende',
-    'Enlarge the key pressed':
-        'Gedrückte Taste vergrößern',
     'Enter sends':
         'Eingabetaste sendet',
-    'Even with a keyboard attached':
-        'Auch mit angeschlossener Tastatur',
-    'Event sounds':
-        'Systemklänge',
-    'Every GSettings key of the phone, searchable and changeable - for what the other sections leave out.':
-        'Jede GSettings-Einstellung des Phones, durchsuchbar und änderbar – für alles, was die anderen Bereiche nicht abdecken.',
-    'Everything':
-        'Alles',
     'Exact':
         'Genau',
     'Experimental features':
@@ -343,8 +283,6 @@ TRANSLATIONS = {
         'Februar',
     'Find phone':
         'Phone suchen',
-    'First day of the week':
-        'Erster Tag der Woche',
     'First name':
         'Vorname',
     'For every notification':
@@ -373,10 +311,6 @@ TRANSLATIONS = {
         'Grün',
     'Hang up':
         'Auflegen',
-    'High contrast in bright light':
-        'Hoher Kontrast bei hellem Licht',
-    'History and clean-up':
-        'Verlauf & Aufräumen',
     'Home':
         'Privat',
     'hours':
@@ -391,8 +325,6 @@ TRANSLATIONS = {
         'Im Gespräch',
     'Incoming call':
         'Eingehender Anruf',
-    'Input':
-        'Eingabe',
     'Install with:':
         'Installieren mit:',
     'Internet calls (SIP)':
@@ -417,18 +349,10 @@ TRANSLATIONS = {
         'Im Schlüsselbund speichern',
     'Keep the password in the keyring':
         'Passwort im Schlüsselbund speichern',
-    'Key sounds':
-        'Tastentöne',
-    'Keyboard size (Squeekboard)':
-        'Tastaturgröße (Squeekboard)',
     'Language':
         'Sprache',
-    'Large':
-        'Groß',
     'Larger':
         'Größer',
-    'Largest':
-        'Am größten',
     'Last name':
         'Nachname',
     'Leave out days without events':
@@ -443,14 +367,6 @@ TRANSLATIONS = {
         'Kontakte werden geladen …',
     'Location':
         'Standort',
-    'Location services':
-        'Standortdienste',
-    'Lock after':
-        'Sperren nach',
-    'Lock screen':
-        'Sperrbildschirm',
-    'Lock when the screen goes off':
-        'Sperren, wenn der Bildschirm ausgeht',
     'Log in':
         'Anmelden',
     'Log in to %s':
@@ -471,8 +387,6 @@ TRANSLATIONS = {
         'Menü',
     'Messages':
         'Nachrichten',
-    'Messages (Chatty)':
-        'Nachrichten (Chatty)',
     'Messages on all my devices (carbons)':
         'Nachrichten auf allen meinen Geräten (Carbons)',
     'minutes':
@@ -497,8 +411,6 @@ TRANSLATIONS = {
         'Name (optional)',
     'Needed with speakers, not with a headset':
         'Nötig mit Lautsprechern, nicht mit Headset',
-    'Neighbourhood':
-        'Stadtteil',
     'Never':
         'Nie',
     'new':
@@ -513,8 +425,6 @@ TRANSLATIONS = {
         'Neue Nachricht …',
     'New SIP account':
         'Neues SIP-Konto',
-    'Night light':
-        'Nachtlicht',
     'No address book can be changed':
         'Kein Adressbuch lässt sich ändern',
     'No appointments':
@@ -555,8 +465,6 @@ TRANSLATIONS = {
         'Keine',
     'Normal':
         'Normal',
-    'Normal and critical':
-        'Normal und kritisch',
     'not charging':
         'lädt nicht',
     'Not connected':
@@ -587,8 +495,6 @@ TRANSLATIONS = {
         'Nichts in den %d Tagen ab %s.',
     'Nothing on the phone changes.':
         'Auf dem Phone ändert sich dadurch nichts.',
-    'Notification banners':
-        'Benachrichtigungsbanner',
     'Notifications':
         'Benachrichtigungen',
     'Notify about new messages':
@@ -611,18 +517,12 @@ TRANSLATIONS = {
         'Akkubetrieb',
     'On hold':
         'Gehalten',
-    'On the lock screen':
-        'Auf dem Sperrbildschirm',
     'On the PC':
         'Über den Rechner',
     'On the phone':
         'Über das Smartphone',
-    'On-screen keyboard':
-        'Bildschirmtastatur',
     'Only %d %% left - charge it soon.':
         'Nur noch %d %% – bald laden.',
-    'Only critical':
-        'Nur kritisch',
     'Only the first 200 hits.':
         'Nur die ersten 200 Treffer.',
     'Only this day':
@@ -643,8 +543,6 @@ TRANSLATIONS = {
         'Passwort (leer: unverändert)',
     'Passwords for phones without SSH key cannot be kept in the keyring.':
         'Passwörter für Phones ohne SSH-Schlüssel lassen sich nicht im Schlüsselbund speichern.',
-    'Per app':
-        'Pro App',
     'Performance':
         'Leistung',
     'Personal':
@@ -687,10 +585,6 @@ TRANSLATIONS = {
         'Energieprofil',
     'Power saver':
         'Energiesparen',
-    'Power saver when the battery runs low':
-        'Energiesparen bei niedrigem Akkustand',
-    'Privacy and location':
-        'Datenschutz & Standort',
     'Purple':
         'Lila',
     'Put the SSH key on the phone':
@@ -699,22 +593,14 @@ TRANSLATIONS = {
         'pw-record und pw-play fehlen auf diesem PC.',
     'Quick settings':
         'Schnelleinstellungen',
-    'Quick silence':
-        'Schnell stummschalten',
     'Quit':
         'Beenden',
     'Recent calls':
         'Letzte Anrufe',
     'Red':
         'Rot',
-    'Reject new USB devices':
-        'Neue USB-Geräte ablehnen',
     'Reload':
         'Neu laden',
-    'Remember app usage':
-        'App-Nutzung merken',
-    'Remember recently used files':
-        'Zuletzt benutzte Dateien merken',
     'Remind me':
         'Erinnern',
     'Remind me next time':
@@ -731,8 +617,6 @@ TRANSLATIONS = {
         '%s entfernen?',
     'Remove photo':
         'Foto entfernen',
-    'Remove temporary files by themselves':
-        'Temporäre Dateien automatisch löschen',
     'Remove the password from the keyring':
         'Passwort aus dem Schlüsselbund entfernen',
     'Remove the password of %s?':
@@ -763,10 +647,6 @@ TRANSLATIONS = {
         'Speichern',
     'Screen':
         'Bildschirm',
-    'Screen and power':
-        'Bildschirm & Energie',
-    'Screen off after':
-        'Bildschirm aus nach',
     'Search all GNOME settings …':
         'Alle GNOME-Einstellungen durchsuchen …',
     'Search contacts':
@@ -775,8 +655,6 @@ TRANSLATIONS = {
         'Unterhaltungen durchsuchen',
     'Search, e.g. “dark” or “interface”':
         'Suchen, z. B. „dark“ oder „interface“',
-    'Seconds in the clock':
-        'Sekunden in der Uhr',
     'Send':
         'Senden',
     'Send read receipts':
@@ -801,18 +679,10 @@ TRANSLATIONS = {
         'Anhänge anzeigen',
     'Show reminders':
         'Erinnerungen anzeigen',
-    'Show week numbers':
-        'Kalenderwochen anzeigen',
     'Show when I am typing':
         'Anzeigen, wenn ich tippe',
-    'Shuffle the keypad':
-        'Ziffernfeld mischen',
-    'Sideways':
-        'Quer',
     'signal %d %%':
         'Signal %d %%',
-    'Silence a ringing call with the volume keys':
-        'Einen klingelnden Anruf mit den Lautstärketasten stummschalten',
     'Silent':
         'Lautlos',
     'SIP accounts':
@@ -821,8 +691,6 @@ TRANSLATIONS = {
         'SIP: unsicheren Schlüsselaustausch erlauben (SDES)',
     'Slate':
         'Schiefer',
-    'Small':
-        'Klein',
     'SMS from %s':
         'SMS von %s',
     'Some parts of PhoneBridge are missing':
@@ -855,10 +723,6 @@ TRANSLATIONS = {
         'Straße',
     'Sunday':
         'Sonntag',
-    'Suspend in the power menu':
-        'Bereitschaft im Ausschaltmenü',
-    'Swipe over the keys':
-        'Über die Tasten wischen',
     'Switch off':
         'Ausschalten',
     'Switch off Wi-Fi?':
@@ -873,10 +737,6 @@ TRANSLATIONS = {
         'Testen',
     'Test the sound path':
         'Tonweg testen',
-    'Text size':
-        'Textgröße',
-    'The apps that have shown notifications on the phone.':
-        'Die Apps, die auf dem Phone schon Benachrichtigungen gezeigt haben.',
     'The battery of %s is almost empty':
         'Der Akku von %s ist fast leer',
     'The contact is removed from “%s” – on the phone and in the account it syncs with.':
@@ -941,8 +801,6 @@ TRANSLATIONS = {
         'Heute, %s',
     'Tomorrow':
         'Morgen',
-    'Top bar':
-        'Obere Leiste',
     'Transport':
         'Übertragung',
     'Tuesday':
@@ -961,12 +819,6 @@ TRANSLATIONS = {
         'Unbekannte Nummer',
     'Upcoming events':
         'Anstehende Termine',
-    'Upright':
-        'Hochkant',
-    'Urgent is':
-        'Als dringend gilt',
-    'USB protection':
-        'USB-Schutz',
     'Use for phone numbers':
         'Für Telefonnummern verwenden',
     'User':
@@ -975,8 +827,6 @@ TRANSLATIONS = {
         'Wert außerhalb des erlaubten Bereichs',
     'Vibration only':
         'Nur Vibration',
-    'Vibration strength':
-        'Vibrationsstärke',
     'View':
         'Ansicht',
     'Voice message from %s':
@@ -985,28 +835,20 @@ TRANSLATIONS = {
         'Voicebox: %s',
     'Volume':
         'Lautstärke',
-    'Volume above 100 %':
-        'Lautstärke über 100 %',
     'Wake by lifting':
         'Durch Anheben aufwecken',
     'Wake by tapping':
         'Durch Antippen aufwecken',
-    'Wake the screen':
-        'Bildschirm aufwecken',
     'Wednesday':
         'Mittwoch',
     'Week':
         'Woche',
-    'Weekday in the clock':
-        'Wochentag in der Uhr',
     'Welcome to PhoneBridge. Your phone is reached over SSH - it needs to be on the same network, with SSH switched on.':
         'Willkommen bei PhoneBridge. Dein Phone wird per SSH erreicht – es muss im selben Netz sein und SSH eingeschaltet haben.',
     'When possible':
         'Wenn möglich',
     'Where do you want to talk?':
         'Wo möchtest du telefonieren?',
-    'While locked':
-        'Wenn gesperrt',
     'Whole series':
         'Ganze Serie',
     'Wi-Fi':
@@ -1015,8 +857,6 @@ TRANSLATIONS = {
         'Unterdrückte Nummer',
     "Without a call: the PC's microphone on the phone's speaker, the phone's microphone on the PC. Keep them apart, or it whistles.":
         'Ohne Anruf: das PC-Mikrofon auf den Lautsprecher des Phones, das Mikrofon des Phones auf den PC. Beides auseinanderhalten, sonst pfeift es.',
-    'Word suggestions':
-        'Wortvorschläge',
     'Work':
         'Arbeit',
     'Write':
@@ -1265,8 +1105,6 @@ TRANSLATIONS = {
         'Benachrichtigungen von %s bleiben jetzt auf dem Phone',
     'Phone apps hidden here':
         'Hier ausgeblendete Phone-Apps',
-    'These settings apply on the phone. Which notifications this PC shows as well: PhoneBridge settings in the main menu, and “Hide this app here” on each one.':
-        'Diese Einstellungen gelten auf dem Phone. Welche Benachrichtigungen auch dieser PC zeigt: PhoneBridge-Einstellungen im Hauptmenü und „Diese App hier ausblenden“ an jeder Benachrichtigung.',
     'The clipboard holds no text':
         'In der Zwischenablage ist kein Text',
     'Clipboard sent to %s':
@@ -1465,7 +1303,6 @@ TRANSLATIONS = {
         'Programme mit PipeWire-Kameras sehen sie als „%s“',
     'pictures a second':
         'Bilder pro Sekunde',
-    # the phone's music on the PC
     'Play on the phone':
         'Auf dem Phone abspielen',
     'Play on this PC':
@@ -1502,7 +1339,6 @@ TRANSLATIONS = {
         'Das Bild ist abgebrochen',
     'Try again':
         'Erneut versuchen',
-    # what screen sharing needs
     'Something is missing on the phone':
         'Am Phone fehlt etwas',
     'Screen sharing needs these on the phone and on this PC. The picture comes once the first two are there; the others are for taps and turning.':
@@ -1683,120 +1519,42 @@ TRANSLATIONS = {
         'dieser Bildschirm',
     'slow':
         'langsam',
-    'A command of your own':
-        'Ein eigener Befehl',
-    'Access to your data':
-        'Zugriff auf deine Daten',
     'Also of apps open on this PC':
         'Auch von Apps, die am PC offen sind',
-    'Always-on display':
-        'Always-on-Display',
     'Amount':
         'Menge',
-    'Animation over the background':
-        'Animation über dem Hintergrund',
-    'Announce callers':
-        'Anrufer ansagen',
-    'App names':
-        'App-Namen',
-    'Apps on pages':
-        'Apps auf Seiten',
-    'Assistant':
-        'Assistent',
-    'Assistant button':
-        'Assistenz-Taste',
-    'At the bottom':
-        'Unten',
-    'At the top':
-        'Oben',
     'Automatic':
         'Automatisch',
-    'Bar':
-        'Leiste',
     'Both ways, by itself - passwords pass through clipboards':
         'In beide Richtungen, von selbst – auch Passwörter gehen über die Zwischenablage',
-    'Camera notch':
-        'Kamera-Aussparung',
-    'Centre':
-        'Mitte',
     'Clipboard':
         'Zwischenablage',
-    'Desktop on a monitor or TV':
-        'Desktop am Monitor oder Fernseher',
-    'Double press':
-        'Doppelt drücken',
-    'Dust in the light':
-        'Staub im Licht',
     'Effect':
         'Effekt',
     'Else a messenger open here notifies twice':
         'Sonst meldet sich ein hier offener Messenger doppelt',
-    'English':
-        'Englisch',
-    'Files and photos':
-        'Dateien und Fotos',
     'Fireflies':
         'Glühwürmchen',
-    'Flip cover switches the screen':
-        'Klapphülle schaltet den Bildschirm',
-    'Folders at the bottom':
-        'Ordner unten',
-    'Folders in one row at the bottom edge, scrolling sideways':
-        'Ordner in einer Reihe am unteren Rand, seitlich zu blättern',
-    'Form of address':
-        'Anrede',
     'Formal':
         'Sie',
-    'French':
-        'Französisch',
-    'German':
-        'Deutsch',
     'Glass':
         'Glas',
     'High':
         'Viel',
-    'Home screen':
-        'Startbildschirm',
     'Informal':
         'Du',
-    'Keep conversations':
-        'Gespräche aufbewahren',
     'Left':
         'Links',
-    'Listen for follow-up questions':
-        'Auf Nachfragen hören',
-    'Lock the screen':
-        'Bildschirm sperren',
-    'Long press':
-        'Lang drücken',
-    'Look':
-        'Aussehen',
     'Low':
         'Wenig',
     'Medium':
         'Mittel',
-    'Music and podcasts':
-        'Musik und Podcasts',
-    'Names under the app icons':
-        'Namen unter den App-Symbolen',
     'New messages, calls and voice messages':
         'Neue Nachrichten, Anrufe und Sprachnachrichten',
     'Nothing':
         'Nichts',
-    'Off: nothing leaves the phone.':
-        'Aus: nichts verlässt das Phone.',
-    'Online sources':
-        'Online-Quellen',
-    'Only with a headset':
-        'Nur mit Headset',
-    'Open apps':
-        'Offene Apps',
-    "Open-Meteo, with the place you name or the phone's location rounded to about a kilometre":
-        'Open-Meteo, mit dem genannten Ort oder dem Standort des Phones, auf etwa einen Kilometer gerundet',
     'Original':
         'Original',
-    'Pages that swipe sideways':
-        'Seiten, die seitlich wischen',
     'PhoneBridge':
         'PhoneBridge',
     'PhoneBridge settings':
@@ -1807,46 +1565,20 @@ TRANSLATIONS = {
         'Phosh-Phone',
     'Rain':
         'Regen',
-    'Read out new messages':
-        'Neue Nachrichten vorlesen',
     'Releases on GitHub, every six hours':
         'Veröffentlichungen auf GitHub, alle sechs Stunden',
     'Right':
         'Rechts',
-    'Rolling balls':
-        'Rollende Kugeln',
     'Screenshot':
         'Bildschirmfoto',
-    'Search from the notch':
-        'Suche aus der Aussparung',
-    'Search in the app overview':
-        'Suche in der App-Übersicht',
-    'Short press':
-        'Kurz drücken',
     'Show again':
         'Wieder zeigen',
-    'Silent mode':
-        'Lautlos',
     'Snow':
         'Schnee',
-    'Spanish':
-        'Spanisch',
-    'Speech output':
-        'Sprachausgabe',
-    'Speech rate':
-        'Sprechtempo',
-    'Speech to text':
-        'Spracheingabe',
-    'Start with the wake word':
-        'Mit dem Aktivierungswort starten',
-    'The microphone key of the keyboard':
-        'Die Mikrofontaste der Tastatur',
     'The panel icon, without the window':
         'Das Symbol in der Leiste, ohne das Fenster',
     'Their notifications stay on the phone.':
         'Ihre Benachrichtigungen bleiben auf dem Phone.',
-    'Then only with what holds no personal data':
-        'Dann nur mit dem, was keine persönlichen Daten enthält',
     'This phone':
         'Dieses Phone',
     'This phone has no call audio channels for it - so far only the FuriLabs FLX1 has them.':
@@ -1855,20 +1587,652 @@ TRANSLATIONS = {
         'Die der anderen Apps des Phones, auch auf diesem Desktop',
     'Torch':
         'Taschenlampe',
-    'Voice assistant':
-        'Sprachassistent',
-    'Wake word':
-        'Aktivierungswort',
     'Water':
         'Wasser',
     'Weather':
         'Wetter',
     "What PhoneBridge does with this phone here. The phone's own settings are on the Settings page.":
         'Was PhoneBridge hier mit diesem Phone macht. Die Einstellungen des Phones selbst stehen auf der Seite Einstellungen.',
-    'What the assistant may read and act in.':
-        'Was der Assistent lesen und wo er handeln darf.',
-    'Word suggestions in every text field':
-        'Wortvorschläge in jedem Textfeld',
     'Your Linux phone in the panel: battery, messages and settings of your Phosh phone - the FuriLabs FLX1, the Volla Phone Plinius or another one - over SSH.':
         'Dein Linux-Phone in der Leiste: Akku, Nachrichten und Einstellungen deines Phosh-Phones – FuriLabs FLX1, Volla Phone Plinius oder ein anderes – per SSH.',
+    'App Notifications':
+        'Anwendungsbenachrichtigungen',
+    'On':
+        'An',
+    'Locale Default':
+        'Voreingestellte Standorteinstellungen',
+    'Voice Assistant':
+        'Sprachassistent',
+    'Silent Mode':
+        'Lautlos',
+    'Lock Screen':
+        'Bildschirm sperren',
+    'Custom':
+        'Eigener Befehl',
+    'Night Light':
+        'Nachtmodus',
+    'Proxy':
+        'Proxy',
+    'File History & Trash':
+        'Dateichronik und Papierkorb',
+    'Diagnostics':
+        'Fehlerdiagnose',
+    'Cameras':
+        'Kameras',
+    'Date & Time':
+        'Datum und Zeit',
+    'Remote Desktop':
+        'Bildschirmfreigabe',
+    'Default Apps':
+        'Vorgabe-Anwendungen',
+    'Network & VPN':
+        'Netzwerk & VPN',
+    'Remote Access':
+        'Fernzugriff',
+    'NFC':
+        'NFC',
+    'Display':
+        'Anzeige',
+    'Speech Output':
+        'Sprachausgabe',
+    'Keyboard & Buttons':
+        'Tastatur & Tasten',
+    'Apps':
+        'Apps',
+    'AI':
+        'KI',
+    'Wellbeing':
+        'Gesundheit',
+    'Lock & Unlock':
+        'Sperren & Entsperren',
+    'Privacy':
+        'Datenschutz',
+    'Accessibility':
+        'Barrierefreiheit',
+    'Network':
+        'Netzwerk',
+    'Displays':
+        'Bildschirme',
+    'Multitasking':
+        'Multitasking',
+    'Keyboard':
+        'Tastatur',
+    'Privacy & Security':
+        'Datenschutz und Sicherheit',
+    'Top Bar':
+        'Obere Leiste',
+    'Feedback':
+        'Feedback',
+    'Compositor':
+        'Kompositor',
+    'Lockscreen':
+        'Sperrbildschirm',
+    'On Screen Keyboard':
+        'Bildschirmtastatur',
+    'Emergency Alerts':
+        'Notfall-Warnungen',
+    'Sensors':
+        'Sensoren',
+    'Mobile Settings':
+        'Mobile Einstellungen',
+    'Screen Turns Off':
+        'Bildschirm schaltet ab',
+    'Dark':
+        'Dunkel',
+    'Accent Color':
+        'Akzentfarbe',
+    'Screen Time':
+        'Bildschirmzeit',
+    'Screen Limits':
+        'Bildschirmeinschränkung',
+    'Break Reminders':
+        'Pausenerinnerungen',
+    'Chats':
+        'Chats',
+    'App Settings':
+        'Anwendungseinstellungen',
+    'Connections':
+        'Verbindungen',
+    'Security':
+        'Sicherheit',
+    'Night light makes the screen color warmer. This can help to prevent eye strain and sleeplessness.':
+        'Der Nachtmodus stellt den Bildschirm in wärmeren Farben dar. Dies kann vor Überanstrengung der Augen und Schlaflosigkeit schützen.',
+    'HTTP Proxy':
+        'HTTP-Proxy',
+    'HTTPS Proxy':
+        'HTTPS-Proxy',
+    'FTP Proxy':
+        'FTP-Proxy',
+    'SOCKS Proxy':
+        'Socks-Proxy',
+    'File History':
+        'Dateichronik',
+    'Trash & Temporary Files':
+        'Papierkorb und temporäre Dateien',
+    'Problem Reporting':
+        'Problemberichterstattung',
+    'Clock & Calendar':
+        'Uhr und Kalender',
+    'Control how the time and date is shown in the top bar':
+        'Steuern, wie die Zeit und das Datum in der oberen Leiste angezeigt werden',
+    'Removable Media':
+        'Wechselmedien',
+    'Brightness and Screen Off':
+        'Helligkeit und Abschalten',
+    'App Overview':
+        'App-Übersicht',
+    'Speech Rate':
+        'Sprechtempo',
+    'The voice and the speech rate apply to everything the phone says.':
+        'Stimme und Sprechtempo gelten für alles, was das Phone sagt.',
+    'Announcements':
+        'Ansagen',
+    'Power Saving':
+        'Energiesparen',
+    'On-Screen Keyboard':
+        'Bildschirmtastatur',
+    'Input Source Switching':
+        'Eingabequelle wechseln',
+    'Access to Your Data':
+        'Zugriff auf deine Daten',
+    'Online Sources':
+        'Online-Quellen',
+    'Screen Lock':
+        'Bildschirmsperre',
+    'Automatic Suspend':
+        'Automatisch in Bereitschaft gehen',
+    'Screen Edges':
+        'Bildschirmecken',
+    'Workspaces':
+        'Arbeitsflächen',
+    'Style':
+        'Stil',
+    'UI Elements':
+        'Elemente der Benutzeroberfläche',
+    'App Filtering and Hiding':
+        'Apps filtern und ausblenden',
+    'Background':
+        'Hintergrund',
+    'Feedback Settings':
+        'Einstellungen für die Rückmeldung',
+    'Screen Wakeup':
+        'Bildschirm aufwecken',
+    'Scale down all applications':
+        'Alle Anwendungen verkleinern',
+    'Forcibly scale down all applications. Only use this as a last resort.':
+        'Erzwingt die Verkleinerung aller Anwendungen. Verwenden Sie dies nur als letzten Ausweg.',
+    'Locking and unlocking':
+        'Sperren und Entsperren',
+    'Widgets':
+        'Widgets',
+    'Additional widgets for the lock screen':
+        'Zusätzliche Widgets für den Sperrbildschirm',
+    'Scaling':
+        'Skalierung',
+    'Text Completion':
+        'Textvervollständigung',
+    'High Contrast':
+        'Hoher Kontrast',
+    'Experimental Features':
+        'Experimentelle Funktionen',
+    'Features not yet deemed fully stable':
+        'Funktionen, die noch keinen stabilen Zustand erreicht haben',
+    'Show in notifications list':
+        'In Benachrichtigungsliste anzeigen',
+    'Allow notification sounds from app':
+        'Benachrichtigungsklänge von Anwendungen erlauben',
+    'Show Banners':
+        'Banner anzeigen',
+    'Show notifications above apps':
+        'Benachrichtigungen über Anwendungen anzeigen',
+    'Show Content':
+        'Inhalt anzeigen',
+    'Include message details in notification banners':
+        'Benachrichtigungsdetails in Benachrichtigungsbannern anzeigen',
+    'Show notifications on lock screen':
+        'Benachrichtigungen auf Sperrbildschirm anzeigen',
+    'Include message details on lock screen':
+        'Benachrichtigungsdetails auf dem Sperrbildschirm zeigen',
+    'Do Not Disturb':
+        'Nicht stören',
+    'Lock Screen Notifications':
+        'Benachrichtigungen auf dem Sperrbildschirm',
+    'App Search':
+        'Anwendungssuche',
+    'Screen Time Recording':
+        'Aufzeichnung der Bildschirmzeit',
+    'Screen Time Limit':
+        'Bildschirmzeiteinschränkung',
+    'Daily Limit':
+        'Tägliche Beschränkung',
+    'Grayscale':
+        'Graustufen',
+    'Eyesight Reminders':
+        'Augen-Erinnerungen',
+    'Movement Reminders':
+        'Bewegungspausenerinnerungen',
+    'Always Show Accessibility Menu':
+        'Immer das Menü zur Barrierefreiheit anzeigen',
+    'Seeing':
+        'Sehen',
+    'Hearing':
+        'Hören',
+    'Typing':
+        'Tastatur benutzen',
+    'Zoom':
+        'Vergrößerung',
+    'Home Screen':
+        'Startbildschirm',
+    'Sunset to Sunrise':
+        'Von Sonnenuntergang bis Sonnenaufgang',
+    'From':
+        'Von',
+    'To':
+        'Bis',
+    'Color Temperature':
+        'Farbtemperatur',
+    'Network Proxy':
+        'Netzwerk-Proxy',
+    'Configuration URL':
+        'Einrichtungsadresse',
+    'Host':
+        'Host',
+    'Include app-provided search results':
+        'Suchergebnisse anzeigen, die von Anwendungen bereitgestellt werden',
+    'seconds':
+        'Sekunden',
+    'Black and white screen for screen limits':
+        'Schwarz-weiß-Bildschirm zur Bildschirmeinschränkung',
+    'Reminders to look away from the screen':
+        'Erinnerungen daran, vom Bildschirm weg zu schauen',
+    'Reminders to move around':
+        'Erinnerung aufzustehen und sich zu bewegen',
+    'Play a sound when a break ends':
+        'Einen Klang abspielen, sobald die Pause endet',
+    'Automatic Device Location':
+        'Automatische Geräteortung',
+    'At Most':
+        'Höchstens',
+    'File History Duration':
+        'Zeitraum der Dateichronik',
+    'App Usage':
+        'App-Nutzung',
+    'Automatically Empty Trash':
+        'Automatisch den Papierkorb leeren',
+    'Automatically Delete Temporary Files':
+        'Automatisch temporäre Dateien löschen',
+    'Automatic Deletion Period':
+        'Zeitraum für automatisches Löschen',
+    'Automatic Problem Reporting':
+        'Automatischer Problembericht',
+    'Camera Access':
+        'Kamerazugriff',
+    'Microphone Access':
+        'Mikrofonzugriff',
+    'Automatic Time Zone':
+        'Zeitzone automatisch ermitteln',
+    'Time Format':
+        'Zeitformat',
+    'First Day of the Week':
+        'Erster Tag der Woche',
+    'Week Day':
+        'Wochentag',
+    'Date':
+        'Datum',
+    'Seconds':
+        'Sekunden',
+    'Week Numbers':
+        'Wochennummern',
+    'Desktop Sharing':
+        'Bildschirmfreigabe',
+    'Remote Control':
+        'Fernsteuerung',
+    'Display the accessibility menu in the top bar':
+        'Das Barrierefreiheitsmenü in der oberen Leiste anzeigen',
+    'Media Autostart':
+        'Medien-Autostart',
+    'File Sharing':
+        'Dateifreigabe',
+    'Contact Card':
+        'Visitenkarte',
+    'Auto Rotate':
+        'Automatisch drehen',
+    'Notch':
+        'Notch',
+    'Automatic Screen Brightness':
+        'Automatische Bildschirmhelligkeit',
+    'Dim Screen':
+        'Bildschirm abdunkeln',
+    'Blank Screen Delay':
+        'Verzögerung bis Bildschirmabschaltung',
+    'Always-On Display':
+        'Always-On-Display',
+    'App Names':
+        'App-Namen',
+    'Folders at the Bottom':
+        'Ordner unten',
+    'Open Apps at the Bottom':
+        'Offene Apps unten',
+    'Mobile Apps Button':
+        'Knopf „Mobile Apps“',
+    'Announce Callers':
+        'Anrufer ansagen',
+    'Show Battery Percentage':
+        'Prozentsatz der Batterieladung anzeigen',
+    'Automatic Power Saver':
+        'Automatisch Energiesparen',
+    'Microphone Key':
+        'Mikrofontaste',
+    'Word Suggestions':
+        'Wortvorschläge',
+    'Switch input sources individually for each window':
+        'Eingabequellen für jedes Fenster individuell wechseln',
+    'Assistant Button':
+        'Assistenz-Taste',
+    'Wake Word':
+        'Aktivierungswort',
+    'Wait for Follow-up Questions':
+        'Auf Nachfragen warten',
+    'Form of Address':
+        'Ansprache',
+    'Read Out New Messages':
+        'Neue Nachrichten vorlesen',
+    'On the Lock Screen':
+        'Auf dem Sperrbildschirm',
+    'Music and Podcasts':
+        'Musik und Podcasts',
+    'Files and Photos':
+        'Dateien und Fotos',
+    'Automatic Screen Lock':
+        'Automatische Bildschirmsperre',
+    'Automatic Screen Lock Delay':
+        'Verzögerung bis zur automatischen Bildschirmsperre',
+    'Forbid New USB Devices':
+        'Neue USB-Geräte untersagen',
+    'Scramble PIN Keypad':
+        'PIN-Tastenfeld mischen',
+    'On Battery Power':
+        'Wenn im Akkubetrieb',
+    'Delay':
+        'Verzögerung',
+    'When Plugged In':
+        'Wenn angeschlossen',
+    'Hot Corner':
+        'Funktionale Ecke',
+    'Window Resize':
+        'Fenstergröße anpassen',
+    'Dynamic Workspaces':
+        'Dynamische Arbeitsflächen',
+    'Number of Workspaces':
+        'Anzahl der Arbeitsflächen',
+    'Show battery percentage':
+        'Akkuladung in Prozent anzeigen',
+    'Avoid notches':
+        'Aussparungen vermeiden',
+    'Set Application Filter Mode':
+        'Anwendungsfiltermodus einstellen',
+    'Use wallpaper':
+        'Bildschirmhintergrund verwenden',
+    'Feedback profile':
+        'Feedback-Profil',
+    'Prefer flash':
+        'Blitzlicht bevorzugen',
+    'Silence by volume button press':
+        'Stummschaltung durch Drücken der Lautstärketaste',
+    'Haptic strength':
+        'Haptische Stärke',
+    'Notification urgency that lights up the screen':
+        'Dringlichkeit einer Benachrichtigung, durch die der Bildschirm aufleuchtet',
+    'Scale down all apps':
+        'Alle Apps verkleinern',
+    'Shuffle keypad':
+        'Nummernfeld mischen',
+    'Require authentication to unlock':
+        'Legitimierung zum Entsperren verlangen',
+    'Automatic screen lock delay':
+        'Verzögerung bis zur automatischen Bildschirmsperre',
+    'Enable On Screen Keyboard':
+        'Bildschirmtastatur einschalten',
+    'Unfold long-press':
+        'Lange Drücken zum Ausklappen',
+    'Ignore hardware keyboard':
+        'Hardware-Tastatur ignorieren',
+    'Key indicator popup':
+        'Einblendung mit Tastenindikator',
+    'Keyboard height in portrait mode':
+        'Tastaturhöhe im Hochformat',
+    'Keyboard height in landscape mode':
+        'Tastaturhöhe im Querformat',
+    'Add empty space below keys':
+        'Leeren Bereich unterhalb der Tasten einfügen',
+    'Opportunistic word completion':
+        'Opportunistische Wortvervollständigung',
+    'Toggle via OSK menu':
+        'Über BST-Menü umschalten',
+    'Automatic High Contrast':
+        'Automatischer hoher Kontrast',
+    'Light intensity threshold':
+        'Lichtintensität-Schwellenwert',
+    'Emergency Calls':
+        'Notrufe',
+    'Enable suspend via the system menu':
+        'Über das Systemmenü in Bereitschaft gehen',
+    'Else from the times below':
+        'Sonst zu den Zeiten unten',
+    'Manual':
+        'Manuell',
+    'Use sources like GPS and cellular to determine device location':
+        'Quellen wie GPS und Mobilfunk zur Geräteortung verwenden',
+    'Neighborhood':
+        'Stadtteil',
+    'Allow permitted apps to use cameras':
+        'Zugelassenen Anwendungen Zugriff auf Kameras erlauben',
+    'Requires location services enabled and internet access':
+        'Erfordert aktivierte Ortungsdienste und eine Internetverbindung',
+    '24-hour':
+        '24-Stunden',
+    'AM / PM':
+        'AM / PM',
+    'Shown in the dropdown calendar':
+        'Wird im Aufklappkalender angezeigt',
+    'Allows desktop shares to control the screen':
+        'Bildschirmfreigaben das Steuern des Bildschirms erlauben',
+    'Screen Reader':
+        'Bildschirmleser',
+    'Visual Alerts':
+        'Visuelle Alarme',
+    'Text Cursor':
+        'Text-Eingabemarke',
+    'Start apps or prompt when media is connected':
+        'Anwendungen starten oder Aufforderung anzeigen, wenn ein Medium verbunden ist',
+    "A VNC viewer on another computer gets a desktop with this phone's apps":
+        'Ein VNC-Client auf einem anderen Rechner bekommt einen Desktop mit den Apps dieses Phones',
+    'Share files with other devices on the current network':
+        'Dateien für andere Geräte über das aktuelle Netzwerk freigeben',
+    'Center':
+        'Mitte',
+    'Top bar icons make room for the camera':
+        'Symbole in der oberen Leiste weichen der Kamera aus',
+    'Adjust screen brightness to the surrounding light':
+        'Bildschirmhelligkeit dem Umgebungslicht anpassen',
+    'Reduce screen brightness when the device is inactive':
+        'Bildschirmhelligkeit bei Inaktivität des Geräts reduzieren',
+    'Time and notifications on the dark screen at low power, not during calls':
+        'Uhrzeit und Benachrichtigungen auf dem dunklen Bildschirm, stromsparend, nicht bei Anrufen',
+    'In a Bluetooth headset or headphones, the phone says who is calling after the first ring':
+        'In einem Bluetooth-Headset oder -Kopfhörer sagt das Phone nach dem ersten Klingeln, wer anruft',
+    'Turn on power saver mode when battery power is low':
+        'Energiesparprofil bei niedrigem Akkustand aktivieren',
+    'Suggests words while typing: the most common ones and those you type often':
+        'Schlägt beim Tippen Wörter vor: die häufigsten und die, die du oft tippst',
+    'Choose what the assistant button does':
+        'Wählen, was die Assistenz-Taste tut',
+    'Automatic answers the way you speak':
+        '„Automatisch“ antwortet so, wie du sprichst',
+    'Automatic answers in the language you speak':
+        '„Automatisch“ antwortet in der Sprache, in der du sprichst',
+    'Only with a Headset':
+        'Nur mit Headset',
+    'Time, timer, torch and music also while the phone is locked; contacts, calls and appointments only after unlocking':
+        'Uhrzeit, Timer, Taschenlampe und Musik auch bei gesperrtem Phone; Kontakte, Anrufe und Termine erst nach dem Entsperren',
+    "Open-Meteo, with the place you name or the phone's location rounded to about a kilometer":
+        'Open-Meteo, mit dem genannten Ort oder dem auf etwa einen Kilometer gerundeten Standort des Phones',
+    'Search from the Notch':
+        'Suche über den Notch',
+    'Search in the App Overview':
+        'Suche in der App-Übersicht',
+    'Locks the screen after it blanks':
+        'Bildschirm bei Abschaltung sperren',
+    'The digits of the lock screen in a new order each time, so nobody learns the PIN from where the finger taps.':
+        'Die Ziffern des Sperrbildschirms jedes Mal in neuer Reihenfolge, damit niemand die PIN daran abliest, wohin der Finger tippt.',
+    'Show exact charge level in the top bar':
+        'Genauen Ladezustand in der oberen Leiste anzeigen',
+    'Automatically removes empty workspaces':
+        'Entfernt leere Arbeitsflächen automatisch',
+    "Don't place UI elements beneath notches and display cutouts":
+        'Keine Elemente der Bedienungsoberfläche unterhalb von Aussparungen und Displayausschnitten platzieren',
+    'Show only mobile apps in the overview':
+        'Nur Mobilanwendungen in der Übersicht anzeigen',
+    'Whether to show a colorful wallpaper':
+        'Legt fest, ob ein farbfrohes Hintergrundbild angezeigt werden soll',
+    'Full':
+        'Voll',
+    'Quiet':
+        'Leise',
+    'The global maximum feedback profile':
+        'Das globale maximale Feedback-Profil',
+    'Prefer camera flash over status LED when available':
+        'Kamerablitz gegenüber der Status-LED bevorzugen, wenn verfügbar',
+    'low':
+        'niedrig',
+    'normal':
+        'normal',
+    'critical':
+        'kritisch',
+    'Whether to shuffle the numbers on the keypad':
+        'Legt fest, ob die Zahlen auf dem Nummernfeld gemischt werden sollen',
+    'Require typing PIN or password to unlock the device':
+        'Zum Entsperren des Geräts ist eine PIN/ein Passwort erforderlich',
+    'Seconds from screen blank to screen lock':
+        'Sekunden vom leeren Bildschirm bis zur Bildschirmsperre',
+    'Whether to show the on screen keyboard when needed':
+        'Legt fest, ob die Bildschirmtastatur bei Bedarf angezeigt werden soll',
+    'Whether to show the on screen keyboard when a physical keyboard is present':
+        'Legt fest, ob die Bildschirmtastatur angezeigt werden soll, wenn eine physische Tastatur vorhanden ist',
+    'Whether to show a popover indicating the currently pressed key':
+        'Legt fest, ob eine Einblendung mit der aktuell gedrückten Taste angezeigt werden soll',
+    'Enable word completion when the app indicates it is useful':
+        'Wortvervollständigung aktivieren, wenn die Anwendung darauf hinweist, dass sie nützlich ist',
+    "Allow to toggle word completion via the keyboard's menu button":
+        'Umschalten der Wortvervollständigung über den Menüknopf der Tastatur zulassen',
+    'Controlled by the Ambient Light Sensor':
+        'Gesteuert durch den Umgebungslichtsensor',
+    '1 day':
+        '1 Tag',
+    '7 days':
+        '7 Tage',
+    '30 days':
+        '30 Tage',
+    'Forever':
+        'Für immer',
+    '1 hour':
+        '1 Stunde',
+    '2 days':
+        '2 Tage',
+    '3 days':
+        '3 Tage',
+    '14 days':
+        '14 Tage',
+    'Shared Details':
+        'Geteilte Angaben',
+    'The name always goes out. Anyone who reads the card gets these details.':
+        'Der Name geht immer mit. Wer die Karte liest, bekommt diese Angaben.',
+    'NFC and the QR code stop by themselves after this time, or when the card was read over NFC.':
+        'NFC und der QR-Code enden nach dieser Zeit von selbst oder sobald die Karte über NFC gelesen wurde.',
+    'Animation':
+        'Animation',
+    '“Custom” runs a program or script of your choice.':
+        '„Eigener Befehl“ startet ein Programm oder Skript deiner Wahl.',
+    'Words':
+        'Wörter',
+    'Two or three words you rarely say otherwise.':
+        'Zwei oder drei Wörter, die du sonst selten sagst.',
+    'Tap the camera notch to search apps, settings, contacts and more':
+        'Kamera-Notch antippen, um Apps, Einstellungen, Kontakte und mehr zu suchen',
+    'Search field above the apps':
+        'Suchfeld über den Apps',
+    "Automatically locking the screen prevents others from accessing the device while you're away":
+        'Die automatische Bildschirmsperre schützt Ihr Gerät vor dem Zugriff anderer, während Sie abwesend sind',
+    'short':
+        'kurz',
+    'long':
+        'lang',
+    'On/Off Shapes':
+        'Formen ein-/ausschalten',
+    'Reduced Motion':
+        'Reduzierte Animationseffekte',
+    'Text Size':
+        'Textgröße',
+    'Always Show Scrollbars':
+        'Bildlaufleisten immer anzeigen',
+    'Overamplification':
+        'Überverstärkung',
+    'Screen Keyboard':
+        'Bildschirmtastatur',
+    'Cursor Blinking':
+        'Blinkende Eingabemarke',
+    'Desktop Zoom':
+        'Bildschirm vergrößern',
+    'Magnification Factor':
+        'Vergrößerungsfaktor',
+    'Allow volume to exceed 100%, with reduced sound quality':
+        'Lautstärke darf 100 % überschreiten, mit verminderter Klangqualität',
+    'Taskbar':
+        'Taskleiste',
+    'Require Password':
+        'Passwort verlangen',
+    'Phone Numbers':
+        'Telefonnummern',
+    'Email Addresses':
+        'E-Mail-Adressen',
+    'Organization and Job Title':
+        'Firma und Position',
+    'Addresses':
+        'Adressen',
+    'Websites':
+        'Webseiten',
+    'Photo':
+        'Foto',
+    'Seconds to Share or Receive':
+        'Sekunden zum Teilen oder Empfangen',
+    'Short Press':
+        'Kurz drücken',
+    'Command or Script Path (Short Press)':
+        'Befehl oder Skriptpfad (kurz drücken)',
+    'Double Press':
+        'Doppelt drücken',
+    'Command or Script Path (Double Press)':
+        'Befehl oder Skriptpfad (doppelt drücken)',
+    'Long Press':
+        'Lang drücken',
+    'Command or Script Path (Long Press)':
+        'Befehl oder Skriptpfad (lang drücken)',
+    'Say':
+        'Was du sagst',
+    'Top':
+        'Oben',
+    'Bottom':
+        'Unten',
+    'Apps button and open windows, at the top or bottom edge':
+        'App-Knopf und offene Fenster, am oberen oder unteren Rand',
+    'Computers sign in as “guest”':
+        'Rechner melden sich als „guest“ an',
+    'Only over NFC, never in the QR code':
+        'Nur über NFC, nie im QR-Code',
+    'Dust in the Light':
+        'Staub im Licht',
+    'Rolling Balls':
+        'Rollende Kugeln',
+    'The microphone listens all the time while the screen is on, the phone charges or a car kit is connected; nothing is recorded or sent':
+        'Das Mikrofon hört ständig mit, solange der Bildschirm an ist, das Phone lädt oder eine Freisprechanlage im Auto verbunden ist; nichts wird aufgenommen oder gesendet',
 }

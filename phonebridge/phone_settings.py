@@ -1,59 +1,64 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 misc-de
 # SPDX-License-Identifier: MIT
-"""The phone's settings: the quick switches, and the settings of GNOME,
-Phosh, feedbackd, FuriOS, the Volla Phone Plinius and the apps
-(settings_spec), section by section - and every other GSettings key through
-a search. PhoneBridge's own settings are not here (prefs.py).
+"""The phone's settings, laid out as the phone's own Settings app has them
+(settings_spec): the panel list with its sections, each panel a page of
+groups, rows with an arrow to their subpages - GNOME Settings with the
+Plinius's own panels on the Volla Phone Plinius, GNOME Settings and Phosh
+Mobile Settings on the FLX1 and other Phosh phones. On top the quick
+switches; the search in the header finds every other GSettings key.
+PhoneBridge's own settings are not here (prefs.py).
 
-The sections follow the phone (FLX1, Plinius or another Phosh phone); a
-setting the phone does not have is left out; a section is read when it is
-opened, and a change goes to the phone at once."""
+All values are read in one go when the phone is there and the page shows;
+a setting the phone does not have is left out, with its group, its subpage
+and its panel when nothing is left. A change goes to the phone at once."""
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
 from . import text
 from .i18n import N_, _
 from .quick import QuickSettings
-from .settings_spec import SECTIONS, keys_of, phone_kind, phone_model, shown_on
-
-NOTIFY_APP_KEYS = (("show-banners", N_("Banners")), ("enable-sound-alerts", N_("Sound")),
-                   ("show-in-lock-screen", N_("On the lock screen")),
-                   ("details-in-lock-screen", N_("Details on the lock screen")))
+from .settings_spec import (APP_NOTIFICATION_KEYS, PANELS, key_id, keys_of, layout,
+                            phone_kind, phone_model, schema_names)
 
 
-def key_id(schema, key, path=None):
-    return " ".join([schema, key] + ([path] if path else []))
+def _m(label):
+    """A translated text for a row's title or subtitle, which libadwaita
+    reads as markup ("Date & Time")."""
+    return GLib.markup_escape_text(_(label))
 
 
 class SettingRow:
     """One row of settings_spec: its widget, and how a value shows in it
-    and gets back from it."""
+    and gets back from it. The schema is the first of its names
+    (schema_names) the phone has."""
 
     def __init__(self, page, kind, schema, key, label, extra, opts):
         self.page = page
         self.kind, self.schema, self.key = kind, schema, key
         self.extra, self.opts = extra, opts
         self.path = opts.get("path")
-        self.id = key_id(schema, key, self.path)
+        self.schemas = schema_names(schema)
+        self.ids = [key_id(s, key, self.path) for s in self.schemas]
+        self.id = self.ids[0]
         self.values = []
         if kind in ("switch", "flag"):
-            self.widget = Adw.SwitchRow(title=_(label))
+            self.widget = Adw.SwitchRow(title=_m(label))
             self.widget.connect("notify::active", self._changed)
         elif kind in ("choice", "enum"):
-            self.widget = Adw.ComboRow(title=_(label))
+            self.widget = Adw.ComboRow(title=_m(label))
             self.widget.connect("notify::selected", self._changed)
             if kind == "choice":
                 self._set_choices([(v, _(label)) for v, label in extra])
         elif kind == "spin":
             low, high, step, digits = extra
             self.widget = Adw.SpinRow.new_with_range(low, high, step)
-            self.widget.set_title(_(label))
+            self.widget.set_title(_m(label))
             self.widget.set_digits(digits)
             if opts.get("unit"):
                 self.widget.set_subtitle(_(opts["unit"]))
             self.widget.connect("notify::value", self._changed_later)
         elif kind == "scale":
-            self.widget = Adw.ActionRow(title=_(label))
+            self.widget = Adw.ActionRow(title=_m(label))
             self.scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,
                                                   extra[0], extra[1], (extra[1] - extra[0]) / 20)
             self.scale.set_hexpand(True)
@@ -62,12 +67,22 @@ class SettingRow:
             self.scale.connect("value-changed", self._changed_later)
             self.widget.add_suffix(self.scale)
         else:
-            self.widget = Adw.EntryRow(title=_(label), show_apply_button=True)
+            self.widget = Adw.EntryRow(title=_m(label), show_apply_button=True)
             self.widget.connect("apply", self._changed)
-        if opts.get("subtitle") and kind != "spin":
-            self.widget.set_subtitle(_(opts["subtitle"]))
+        if opts.get("subtitle") and kind not in ("spin", "entry"):   # an entry has none
+            self.widget.set_subtitle(_m(opts["subtitle"]))
         self.widget.set_visible(False)
         self._source = 0
+
+    def info(self, values):
+        """What the phone said about the key, under the first name it has
+        (None: none of them) - that name is the one changes go to."""
+        for schema, id_ in zip(self.schemas, self.ids):
+            info = values.get(id_)
+            if info is not None:
+                self.schema, self.id = schema, id_
+                return info
+        return None
 
     def _set_choices(self, pairs):
         self.values = [v for v, _l in pairs]
@@ -80,7 +95,10 @@ class SettingRow:
             return
         v = info["value"]
         if self.kind == "switch":
-            on = (v == self.extra[0]) if self.extra else bool(v)
+            if self.opts.get("not_off"):
+                on = v != self.extra[1]
+            else:
+                on = (v == self.extra[0]) if self.extra else bool(v)
             self.widget.set_active(not on if self.opts.get("invert") else on)
         elif self.kind == "flag":
             self.widget.set_active(self.extra in (v or []))
@@ -145,195 +163,300 @@ class SettingRow:
         return False
 
 
+class SubPage:
+    """A row with an arrow to a page of its own (GNOME Settings' list rows
+    to a subpage): shown while something on that page is."""
+
+    def __init__(self, page, label, groups, opts):
+        self.widget = Adw.ActionRow(title=_m(label), activatable=True)
+        if opts.get("subtitle"):
+            self.widget.set_subtitle(_m(opts["subtitle"]))
+        if opts.get("icon"):
+            self.widget.add_prefix(Gtk.Image(icon_name=opts["icon"]))
+        self.widget.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.nav_page, self.groups = page.page_of(_(label), groups)
+        self.widget.connect("activated", lambda *a: page.nav.push(self.nav_page))
+
+
+def _header_bar():
+    return Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+
+
 class PhoneSettingsPage(Gtk.Box):
     def __init__(self, app):
         super().__init__()
         self.app = app
         self.dev = None
         self.values = {}
-        self.rows = {}           # section id -> [SettingRow]
-        self.pages = {}
+        self.rows = []              # every SettingRow built for the layout shown
+        self.built = {}             # panel id -> (navigation page, groups)
         self.updating = False
-        self._loaded = {}        # section id -> device it was read from
+        self._loaded_for = None     # the device the values are from
+        self.kind = None            # the phone's kind the panel list is for
+        self.layout = None
         self.notify_apps = []
+        self.apps_group = None
+        self.sip_group = None
 
         self.quick = QuickSettings(app)
-        self.section_list = Gtk.ListBox()
-        self.section_list.add_css_class("navigation-sidebar")
-        self.section_list.connect("row-selected", self._on_section)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        self.kind = None          # the phone's kind the sections are shown for
-        for section in SECTIONS:
-            row = Gtk.ListBoxRow()
-            box = Gtk.Box(spacing=12, margin_top=8, margin_bottom=8, margin_start=6)
-            box.append(Gtk.Image(icon_name=section["icon"]))
-            box.append(Gtk.Label(label=_(section["title"]), xalign=0))
-            row.set_child(box)
-            row.section = section
-            self.section_list.append(row)
-            self.stack.add_named(self._build(section), section["id"])
+        self.panel_list = Gtk.ListBox()
+        self.panel_list.add_css_class("navigation-sidebar")
+        self.panel_list.set_header_func(self._header)
+        self.panel_list.connect("row-selected", self._on_panel)
         side_view = Adw.ToolbarView(content=Gtk.ScrolledWindow(
-            child=self.section_list, hscrollbar_policy=Gtk.PolicyType.NEVER))
-        # the phone's model below the title: its sections follow it
+            child=self.panel_list, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        # the phone's model below the title: the panels follow it
         self.side_title = Adw.WindowTitle(title=_("Settings"))
-        side_view.add_top_bar(Adw.HeaderBar(show_end_title_buttons=False,
-                                            show_start_title_buttons=False,
-                                            title_widget=self.side_title))
+        side_header = _header_bar()
+        side_header.set_title_widget(self.side_title)
+        self.search_button = Gtk.Button(icon_name="system-search-symbolic",
+                                        tooltip_text=_("Search all GNOME settings …"))
+        self.search_button.connect("clicked", lambda *a: self.browse())
+        side_header.pack_start(self.search_button)
+        side_view.add_top_bar(side_header)
         sidebar = Adw.NavigationPage(title=_("Settings"), child=side_view)
-        content_view = Adw.ToolbarView(content=self.stack)
-        content_view.add_top_bar(Adw.HeaderBar(show_end_title_buttons=False,
-                                               show_start_title_buttons=False))
-        self.content = Adw.NavigationPage(title=_(SECTIONS[0]["title"]), child=content_view)
+        # a panel's page, and the subpages its rows open, one after the other
+        self.nav = Adw.NavigationView()
+        self.content = Adw.NavigationPage(title=_("Settings"), child=self.nav)
         self.split = Adw.NavigationSplitView(sidebar=sidebar, content=self.content,
                                              hexpand=True, min_sidebar_width=240,
                                              max_sidebar_width=300)
         self.append(self.split)
-        self.section_list.select_row(self.section_list.get_row_at_index(0))
         self._show_kind()
 
-    # -- building -------------------------------------------------------------------
-    def _build(self, section):
-        page = Adw.PreferencesPage()
-        special = section.get("special")
+    # -- the panel list -----------------------------------------------------------------
+    def _show_kind(self):
+        """The panels of the phone's kind (FLX1, Plinius, another Phosh
+        phone), its model below the title. Known once the phone answered;
+        until then (and for an unknown one) those of any Phosh phone."""
+        dev = self.dev
+        self.kind = phone_kind(dev)
+        self.side_title.set_subtitle(_(phone_model(dev)) if dev is not None and dev.hello
+                                     else "")
+        sections = layout(self.kind)
+        if sections is self.layout:
+            return
+        self.layout = sections
+        self._loaded_for = None          # its settings are still to be read
+        self._clear()
+        for block, (title, ids) in enumerate(sections):
+            for pid in ids:
+                row = Gtk.ListBoxRow()
+                box = Gtk.Box(spacing=12, margin_top=8, margin_bottom=8, margin_start=6)
+                box.append(Gtk.Image(icon_name=PANELS[pid]["icon"]))
+                box.append(Gtk.Label(label=_(PANELS[pid]["title"]), xalign=0))
+                row.set_child(box)
+                row.panel, row.section, row.block = PANELS[pid], title, block
+                self.panel_list.append(row)
+        self._show_panels()
+        self.panel_list.select_row(self.panel_list.get_row_at_index(0))
+
+    def _clear(self):
+        """The panels of another layout go - the quick settings stay."""
+        self.panel_list.unselect_all()
+        while (row := self.panel_list.get_row_at_index(0)) is not None:
+            self.panel_list.remove(row)
+        quick = self.quick.groups[0]
+        if getattr(quick, "prefs_page", None) is not None:
+            quick.prefs_page.remove(quick)
+            quick.prefs_page = None
+        self.nav.replace([])
+        self.built = {}
+        self.rows = []
+        self.apps_group = self.sip_group = None
+
+    def _header(self, row, before):
+        """A section's name above its first panel, as the phone's list has
+        it - or, for GNOME's list, a line between its blocks."""
+        if before is not None and before.block == row.block or row.section is None:
+            row.set_header(None)
+        elif row.section == "":
+            row.set_header(Gtk.Separator(margin_top=6, margin_bottom=6))
+        else:
+            label = Gtk.Label(label=_(row.section), xalign=0, margin_start=12, margin_end=12,
+                              margin_top=6 if before is None else 18, margin_bottom=6)
+            label.add_css_class("heading")
+            label.add_css_class("dim-label")
+            row.set_header(label)
+
+    def panel_rows(self):
+        out, n = [], 0
+        while (row := self.panel_list.get_row_at_index(n)) is not None:
+            out.append(row)
+            n += 1
+        return out
+
+    def _show_panels(self):
+        """A panel shows while the phone has one of its settings - all of
+        them until the phone was read."""
+        for row in self.panel_rows():
+            row.set_visible(self._loaded_for is None or "special" in row.panel
+                            or self._has(row.panel.get("groups", ())))
+        self.panel_list.invalidate_headers()
+        selected = self.panel_list.get_selected_row()
+        if selected is not None and not selected.get_visible():
+            self.panel_list.select_row(self.panel_list.get_row_at_index(0))
+
+    def _has(self, groups):
+        for _title, _desc, specs in groups:
+            for kind, schema, key, label, extra, opts in specs:
+                if kind == "page":
+                    if self._has(extra):
+                        return True
+                elif any(self.values.get(key_id(s, key, opts.get("path")))
+                         for s in schema_names(schema)) and self._required(opts):
+                    return True
+        return False
+
+    def _on_panel(self, listbox, row):
+        if row is None:
+            return
+        page = self.panel_page(row.panel)
+        self.nav.replace([page])
+        self.content.set_title(_(row.panel["title"]))
+        self.split.set_show_content(True)
+        self.load()
+
+    # -- building ----------------------------------------------------------------------
+    def panel_page(self, panel):
+        """The page of a panel, built when first shown."""
+        if panel["id"] in self.built:
+            return self.built[panel["id"]][0]
+        nav_page, groups = self.page_of(_(panel["title"]), panel.get("groups", ()),
+                                        panel.get("special"), panel["id"])
+        self.built[panel["id"]] = (nav_page, groups)
+        if self._loaded_for is not None:
+            self._refresh(groups)
+        return nav_page
+
+    def page_of(self, title, specs, special=None, tag=None):
+        prefs = Adw.PreferencesPage()
         if special == "quick":
-            page.add(self.quick.groups[0])
-        elif special == "browse":
-            group = Adw.PreferencesGroup(
-                description=_("Every GSettings key of the phone, searchable and "
-                              "changeable - for what the other sections leave out."))
-            self.browse_row = Adw.ButtonRow(title=_("Search all GNOME settings …"),
-                                            end_icon_name="go-next-symbolic")
-            self.browse_row.connect("activated", lambda *a: self.browse())
-            group.add(self.browse_row)
-            page.add(group)
-        rows = []
-        for title, desc, specs in section.get("groups", ()):
+            prefs.add(self.quick.groups[0])
+            self.quick.groups[0].prefs_page = prefs
+        groups = []
+        for gtitle, desc, rows in specs:
             # titles are markup to libadwaita: "History & clean-up" must be escaped
             group = Adw.PreferencesGroup(
-                title=GLib.markup_escape_text(_(title)) if title else "",
+                title=GLib.markup_escape_text(_(gtitle)) if gtitle else "",
                 description=GLib.markup_escape_text(_(desc)) if desc else "")
-            group.rows = []
-            for spec in specs:
-                row = SettingRow(self, *spec)
-                group.add(row.widget)
-                group.rows.append(row)
-                rows.append(row)
-            page.add(group)
+            group.items = []
+            for kind, schema, key, label, extra, opts in rows:
+                if kind == "page":
+                    item = SubPage(self, label, extra, opts)
+                else:
+                    item = SettingRow(self, kind, schema, key, label, extra, opts)
+                    item.widget.set_sensitive(self._online())
+                    self.rows.append(item)
+                group.add(item.widget)
+                group.items.append(item)
+            prefs.add(group)
+            groups.append(group)
         if special == "sip":
-            self.sip_group = Adw.PreferencesGroup(
-                title=GLib.markup_escape_text(_("SIP accounts")),
-                description=GLib.markup_escape_text(_(
-                    "Internet telephony with GNOME Calls. Saving restarts Calls on the "
-                    "phone for a moment - not possible during a call.")))
-            self.sip_add = Adw.ButtonRow(title=_("Add SIP account …"),
-                                         start_icon_name="list-add-symbolic")
-            self.sip_add.connect("activated", lambda *a: self.edit_sip(None))
-            self.sip_group.add(self.sip_add)
-            self.sip_group.rows_ = []
-            page.add(self.sip_group)
-        if special == "notify_apps":
-            self.apps_group = Adw.PreferencesGroup(
-                title=_("Per app"),
-                description=_("The apps that have shown notifications on the phone."))
-            page.add(self.apps_group)
-        self.rows[section["id"]] = rows
-        self.pages[section["id"]] = page
-        return page
+            self._build_sip(prefs)
+        elif special == "notify_apps":
+            self._build_apps(prefs)
+        view = Adw.ToolbarView(content=prefs)
+        view.add_top_bar(_header_bar())
+        return Adw.NavigationPage(title=title, child=view, tag=tag), groups
 
-    # -- the phone ------------------------------------------------------------------
+    def _build_sip(self, prefs):
+        self.sip_group = Adw.PreferencesGroup(
+            title=GLib.markup_escape_text(_("SIP accounts")),
+            description=GLib.markup_escape_text(_(
+                "Internet telephony with GNOME Calls. Saving restarts Calls on the "
+                "phone for a moment - not possible during a call.")))
+        self.sip_add = Adw.ButtonRow(title=_("Add SIP account …"),
+                                     start_icon_name="list-add-symbolic")
+        self.sip_add.connect("activated", lambda *a: self.edit_sip(None))
+        self.sip_group.add(self.sip_add)
+        self.sip_group.rows_ = []
+        prefs.add(self.sip_group)
+        self.load_sip()
+
+    def _build_apps(self, prefs):
+        self.apps_group = Adw.PreferencesGroup(title=_("App Notifications"))
+        self.apps_group.app_rows = []
+        self.apps_group.set_visible(False)
+        prefs.add(self.apps_group)
+        self.load_apps()
+
+    # -- the phone ---------------------------------------------------------------------
     def set_device(self, dev):
         self.dev = dev
-        self._loaded = {}
+        self._loaded_for = None
+        self.values = {}
         self.quick.set_device(dev)
         self.device_changed()
 
-    def _show_kind(self):
-        """The sections of the phone's kind (FLX1, Plinius, another Phosh
-        phone), its model below the title. Known once the phone answered;
-        until then (and for an unknown one) the sections every phone has."""
-        dev = self.dev
-        kind = phone_kind(dev)
-        self.side_title.set_subtitle(_(phone_model(dev)) if dev is not None and dev.hello
-                                     else "")
-        if kind == self.kind:
-            return
-        self.kind = kind
-        n = 0
-        while (row := self.section_list.get_row_at_index(n)) is not None:
-            row.set_visible(shown_on(row.section, kind))
-            n += 1
-        selected = self.section_list.get_selected_row()
-        if selected is None or not selected.get_visible():
-            self.section_list.select_row(self.section_list.get_row_at_index(0))
+    def _online(self):
+        return self.dev is not None and self.dev.online
 
     def device_changed(self):
         self.quick.update()
         self._show_kind()
-        online = self.dev is not None and self.dev.online
-        if hasattr(self, "browse_row"):
-            self.browse_row.set_sensitive(online)
+        online = self._online()
+        self.search_button.set_sensitive(online)
         if not online:
-            self._loaded = {}
-        for rows in self.rows.values():
-            for r in rows:
-                r.widget.set_sensitive(online)
+            self._loaded_for = None
+        for r in self.rows:
+            r.widget.set_sensitive(online)
         if online and self.get_mapped():
             self.load()
 
-    def current_section(self):
-        row = self.section_list.get_selected_row()
-        return row.section if row is not None else SECTIONS[0]
-
-    def _on_section(self, listbox, row):
-        if row is None:
-            return
-        self.stack.set_visible_child_name(row.section["id"])
-        self.content.set_title(_(row.section["title"]))
-        self.split.set_show_content(True)
-        self.load()
-
-    def load(self, section=None):
-        section = section or self.current_section()
+    def load(self, force=False):
+        """Every setting of the layout from the phone, in one request."""
         dev = self.dev
-        if dev is None or not dev.online or self._loaded.get(section["id"]) is dev:
+        if dev is None or not dev.online or (self._loaded_for is dev and not force):
             return
-        self._loaded[section["id"]] = dev
-        keys = keys_of(section)
-        if keys:
-            def done(result, error):
-                if dev is not self.dev:
-                    return
-                if error is not None:
-                    self._loaded.pop(section["id"], None)
-                    self.app.toast(text.error(error))
-                    return
-                self.values.update(result)
-                self._show(section)
+        self._loaded_for = dev
+        sections = self.layout
 
-            dev.request("gsettings.get", {"keys": keys}, done)
-        if section.get("special") == "sip":
+        def done(result, error):
+            if dev is not self.dev or sections is not self.layout:
+                return
+            if error is not None:
+                self._loaded_for = None
+                self.app.toast(text.error(error))
+                return
+            self.values.update(result)
+            self._show_panels()
+            for _page, groups in self.built.values():
+                self._refresh(groups)
+
+        dev.request("gsettings.get", {"keys": keys_of(sections)}, done)
+        if self.sip_group is not None:
             self.load_sip()
-        if section.get("special") == "notify_apps":
-            dev.request("notifications.apps", {},
-                        lambda r, e: self._got_apps(r, e, dev))
+        if self.apps_group is not None:
+            self.load_apps()
 
-    def _required(self, row):
-        req = row.opts.get("requires")
+    def _required(self, opts):
+        req = opts.get("requires")
         if not req:
             return True
-        info = self.values.get(key_id(*req))
-        return bool(info and info["value"])
+        return any((self.values.get(key_id(s, req[1])) or {}).get("value")
+                   for s in schema_names(req[0]))
 
-    def _show(self, section):
+    def _refresh(self, groups):
+        """Rows show what the phone has; a group, or a row to a subpage,
+        while something in it shows. True if anything does."""
         self.updating = True
         try:
-            for row in self.rows[section["id"]]:
-                row.show(self.values.get(row.id), self._required(row))
-            # groups without a row the phone has are left out
-            page = self.pages[section["id"]]
-            for group in _groups(page):
-                if getattr(group, "rows", None):
-                    group.set_visible(any(r.widget.get_visible() for r in group.rows))
+            shown = False
+            for group in groups:
+                any_row = False
+                for item in group.items:
+                    if isinstance(item, SubPage):
+                        visible = self._refresh(item.groups)
+                        self.updating = True
+                        item.widget.set_visible(visible)
+                    else:
+                        item.show(item.info(self.values), self._required(item.opts))
+                        visible = item.widget.get_visible()
+                    any_row = any_row or visible
+                group.set_visible(any_row)
+                shown = shown or any_row
+            return shown
         finally:
             self.updating = False
 
@@ -355,36 +478,53 @@ class PhoneSettingsPage(Gtk.Box):
                 self.values[row.id] = result
             self.updating = True
             try:
-                row.show(self.values.get(row.id), self._required(row))
+                row.show(self.values.get(row.id), self._required(row.opts))
             finally:
                 self.updating = False
 
         dev.request("gsettings.set", args, done)
 
-    # -- notifications per app -------------------------------------------------------
+    # -- notifications per app --------------------------------------------------------
+    def load_apps(self):
+        dev = self.dev
+        if dev is not None and dev.online:
+            dev.request("notifications.apps", {}, lambda r, e: self._got_apps(r, e, dev))
+
     def _got_apps(self, result, error, dev=None):
-        if error is not None or (dev is not None and dev is not self.dev):
+        if error is not None or (dev is not None and dev is not self.dev) \
+                or self.apps_group is None:
             return
         self.notify_apps = result
-        for row in list(getattr(self.apps_group, "app_rows", [])):
+        for row in self.apps_group.app_rows:
             self.apps_group.remove(row)
         self.apps_group.app_rows = []
         for app in result:
             if not app["installed"]:
                 continue
-            exp = Adw.ExpanderRow(title=GLib.markup_escape_text(app["name"]),
-                                  show_enable_switch=True,
-                                  enable_expansion=app["values"]["enable"])
-            exp.connect("notify::enable-expansion",
-                        lambda e, _p, a=app: self._set_app(a, "enable", e.get_enable_expansion()))
-            for key, label in NOTIFY_APP_KEYS:
-                sw = Adw.SwitchRow(title=_(label), active=app["values"][key])
+            row = Adw.ActionRow(title=GLib.markup_escape_text(app["name"]), activatable=True)
+            row.add_suffix(Gtk.Label(label=_("On") if app["values"]["enable"] else _("Off"),
+                                     valign=Gtk.Align.CENTER, css_classes=["dim-label"]))
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            row.connect("activated", lambda r, a=app: self.nav.push(self._app_page(a)))
+            self.apps_group.add(row)
+            self.apps_group.app_rows.append(row)
+        self.apps_group.set_visible(bool(self.apps_group.app_rows))
+
+    def _app_page(self, app):
+        """One app's notifications, as GNOME Settings' dialog for it has them."""
+        prefs = Adw.PreferencesPage()
+        for title, keys in APP_NOTIFICATION_KEYS:
+            group = Adw.PreferencesGroup(title=_(title) if title else "")
+            for key, label, subtitle in keys:
+                sw = Adw.SwitchRow(title=_(label), subtitle=_(subtitle),
+                                   active=app["values"].get(key, False))
                 sw.connect("notify::active",
                            lambda w, _p, a=app, k=key: self._set_app(a, k, w.get_active()))
-                exp.add_row(sw)
-            self.apps_group.add(exp)
-            self.apps_group.app_rows.append(exp)
-        self.apps_group.set_visible(bool(self.apps_group.app_rows))
+                group.add(sw)
+            prefs.add(group)
+        view = Adw.ToolbarView(content=prefs)
+        view.add_top_bar(_header_bar())
+        return Adw.NavigationPage(title=app["name"], child=view)
 
     def _set_app(self, app, key, value):
         if app["values"].get(key) == value or self.dev is None:
@@ -398,11 +538,11 @@ class PhoneSettingsPage(Gtk.Box):
     # -- SIP accounts --------------------------------------------------------------
     def load_sip(self):
         dev = self.dev
-        if dev is None or not dev.online:
+        if dev is None or not dev.online or self.sip_group is None:
             return
 
         def done(result, error):
-            if dev is not self.dev or error is not None:
+            if dev is not self.dev or error is not None or self.sip_group is None:
                 return
             for row in self.sip_group.rows_:
                 self.sip_group.remove(row)
@@ -458,20 +598,6 @@ class PhoneSettingsPage(Gtk.Box):
     def browse(self):
         if self.dev is not None and self.dev.online:
             SettingsBrowser(self.app, self.dev).present(self.get_root())
-
-
-def _groups(page):
-    out, stack = [], [page]
-    while stack:
-        w = stack.pop()
-        if isinstance(w, Adw.PreferencesGroup):
-            out.append(w)
-            continue
-        c = w.get_first_child()
-        while c is not None:
-            stack.append(c)
-            c = c.get_next_sibling()
-    return out
 
 
 PROTOCOLS = ("UDP", "TCP", "TLS")

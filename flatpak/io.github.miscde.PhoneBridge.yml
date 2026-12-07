@@ -140,6 +140,7 @@ modules:
     build-commands:
       - install -d /app/lib/phonebridge/phonebridge
       - install -m644 phonebridge/*.py /app/lib/phonebridge/phonebridge/
+      - install -Dm644 -t /app/lib/phonebridge/phonebridge/icons phonebridge/icons/*.svg
       - install -Dm755 bin/phonebridge /app/bin/phonebridge
       - install -Dm644 data/io.github.miscde.PhoneBridge.desktop
         /app/share/applications/io.github.miscde.PhoneBridge.desktop

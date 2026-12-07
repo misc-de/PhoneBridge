@@ -138,14 +138,16 @@ class App(unittest.TestCase):
         msgs.entry.set_text("")
         self.assertFalse(msgs.send_button.get_sensitive())
 
-        from phonebridge.settings_spec import SECTIONS
-        appearance = next(sec for sec in SECTIONS if sec["id"] == "appearance")
-        win.settings.load(appearance)
-        self.assertTrue(run_loop_until(lambda: win.settings.values, 10))
-        dark = next(r for r in win.settings.rows["appearance"] if r.key == "color-scheme")
+        page = win.settings
+        page.load(force=True)
+        self.assertTrue(run_loop_until(lambda: page.values, 10))
+        rows = {row.panel["id"]: row for row in page.panel_rows()}
+        page.panel_list.select_row(rows["appearance"])
+        dark = next(r for r in page.rows if r.key == "color-scheme")
         self.assertTrue(dark.widget.get_visible())          # the PC has the key, too
-        missing = next(r for r in win.settings.rows["calls"])
-        self.assertFalse(missing.widget.get_visible())      # no GNOME Calls here: hidden
+        page.panel_list.select_row(rows["apps"])
+        calls = next(r for r in page.rows if r.schema == "org.gnome.Calls")
+        self.assertFalse(calls.widget.get_visible())        # no GNOME Calls here: hidden
 
     def test_4_offline(self):
         win = self.window()

@@ -180,7 +180,7 @@ gi.require_version("Adw", "1")
 from gi.repository import GLib  # noqa: E402
 
 from phonebridge import config  # noqa: E402
-from tests.fake_eds import CAL_UID, FakeEDS  # noqa: E402
+from tests.fake_eds import FakeEDS  # noqa: E402
 
 eds = FakeEDS()
 
@@ -271,9 +271,14 @@ def ready():
     if dev is None or not dev.online or not app.threads.get("flx1s"):
         return True
     dev.status = dict(STATUS)
+    # the phone it plays, not this PC's system
+    dev.hello = dict(dev.hello, phone={"kind": "flx1", "model": "FuriLabs FLX1s"})
     dev.emit("changed")
     from phonebridge.window import MainWindow
     from gi.repository import Adw
+    # the icons as the Flatpak has them (Adwaita), not this desktop's theme
+    from gi.repository import Gtk
+    Gtk.Settings.get_default().set_property("gtk-icon-theme-name", "Adwaita")
     app.window = MainWindow(app)
     app.window.set_default_size(int(os.environ.get("DEMO_WIDTH", "1600")),
                                 int(os.environ.get("DEMO_HEIGHT", "640")))

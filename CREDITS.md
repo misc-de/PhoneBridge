@@ -19,6 +19,7 @@ phone. Thank you to everyone behind these projects.
 | [TigerVNC](https://tigervnc.org) with [FLTK](https://www.fltk.org) | the viewer for the Volla Phone Plinius' own desktop over VNC (bundled in the Flatpak, see [NOTICE](NOTICE)) | GPL-2.0+ / LGPL-2.0 with exceptions |
 | [v4l2loopback](https://github.com/umlaeute/v4l2loopback) | the virtual webcam | GPL-2.0 |
 | [NetworkManager](https://networkmanager.dev) | joining the phone's hotspot | GPL-2.0+ / LGPL-2.1+ |
+| [Adwaita icon theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme) | the icons of the settings panels; three of the Plinius' own (AI, NFC, speech) come with PhoneBridge | LGPL-3.0 / CC-BY-SA-3.0 |
 
 ## On the phone
 
@@ -41,4 +42,5 @@ PhoneBridge installs nothing there; it reads and changes what these do:
 | [grim](https://sr.ht/~emersion/grim/) | screenshots | MIT |
 | [wl-clipboard](https://github.com/bugaevc/wl-clipboard) | the clipboard | GPL-3.0 |
 | [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) / [GNOME Remote Desktop](https://gitlab.gnome.org/GNOME/gnome-remote-desktop) | the phone's desktop session over RDP | GPL-2.0+ |
+| [GNOME Settings](https://gitlab.gnome.org/GNOME/gnome-control-center) and [Phosh Mobile Settings](https://gitlab.gnome.org/World/Phosh/phosh-mobile-settings) | the model for the settings page: panels, sections, names and their German wording | GPL-2.0+ / GPL-3.0+ |
 | [Phosh](https://phosh.mobi), [FuriLabs](https://furilabs.com) / FuriOS and the Volla Phone Plinius' Arch Linux ARM | the phones it is made for | GPL-3.0+ / various |

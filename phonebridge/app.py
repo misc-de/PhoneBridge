@@ -102,6 +102,9 @@ class PhoneBridgeApp(Adw.Application):
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         Gtk.Window.set_default_icon_name(APP_ID)     # window frame, task list
+        # the symbols of the Plinius's own settings panels (settings_spec)
+        Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(
+            os.path.join(os.path.dirname(__file__), "icons"))
         from . import desktop
         desktop.apply_color_scheme(Adw.StyleManager.get_default())
         self._actions()
