@@ -67,9 +67,11 @@ class OnThePC(unittest.TestCase):
                                lambda t: titles.append(t) or orig_new(t)), \
                 mock.patch.object(Gio.Notification, "set_body",
                                   lambda self, b: bodies.append(b)):
-            nid = daemon.notify("Fractal", "Bob", "<b>Hi</b> &amp; bye",
-                                {"desktop-entry": GLib.Variant("s", "org.gnome.Fractal")})
-            self.assertTrue(run_loop_until(lambda: "phone-test-%d" % nid in shown, 10))
+            # not open on this PC - whatever runs on the PC the tests run on
+            with mock.patch.object(app.local_apps, "running", lambda *a: False):
+                nid = daemon.notify("Fractal", "Bob", "<b>Hi</b> &amp; bye",
+                                    {"desktop-entry": GLib.Variant("s", "org.gnome.Fractal")})
+                self.assertTrue(run_loop_until(lambda: "phone-test-%d" % nid in shown, 10))
             self.assertIn("Fractal: Bob", titles)
             from phonebridge.app import notification_text
             self.assertIn(notification_text("Hi & bye"), bodies)    # escaped for the daemon
@@ -96,17 +98,15 @@ class OnThePC(unittest.TestCase):
             self.assertIn("phone-test-7", withdrawn)
             self.assertEqual(app.cfg["phone_notifications_hidden"], ["Delta Chat"])
             self.assertEqual(config.load()["phone_notifications_hidden"], ["Delta Chat"])
-            self.assertEqual(app.hidden_apps_menu.get_n_items(), 1)
             with mock.patch.object(app.local_apps, "running", lambda *a: False):
                 daemon.notify("DeltaChat", "Dora", "hidden")
                 daemon.notify("Calendar", "Later", "")
                 self.assertTrue(run_loop_until(lambda: len(shown) == 3, 10))
                 run_loop_until(lambda: False, 0.3)
             self.assertNotIn("DeltaChat: Dora", titles)
-            # ... and shown again from the menu
+            # ... and shown again from PhoneBridge's settings
             app.activate_action("phone-show-app", GLib.Variant("s", "Delta Chat"))
             self.assertEqual(app.cfg["phone_notifications_hidden"], [])
-            self.assertEqual(app.hidden_apps_menu.get_n_items(), 0)
             with mock.patch.object(app.local_apps, "running", lambda *a: False):
                 daemon.notify("DeltaChat", "Dora", "back")
                 self.assertTrue(run_loop_until(lambda: "DeltaChat: Dora" in titles, 10))

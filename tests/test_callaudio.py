@@ -212,7 +212,8 @@ class PipeWire(unittest.TestCase):
     def test_app_offers_the_pc_only_with_pipewire(self):
         from phonebridge.app import PhoneBridgeApp
         app = PhoneBridgeApp.__new__(PhoneBridgeApp)
-        dev = mock.Mock(online=True, hello={"has": {"call_audio": True}})
+        dev = mock.Mock(online=True, hello={"has": {"call_audio": True},
+                                            "phone": {"kind": "flx1", "model": "FLX1s"}})
         with mock.patch.object(callaudio, "available", return_value=True), \
                 mock.patch.object(callaudio, "pipewire_running", return_value=True) as pc:
             dev.status = {"pipewire": True, "call_audio": True}
@@ -227,6 +228,9 @@ class PipeWire(unittest.TestCase):
             self.assertIn("PipeWire", PhoneBridgeApp.call_audio_problem(app, dev))
             dev.status = {"pipewire": True, "call_audio": False}
             self.assertIn("droid-call", PhoneBridgeApp.call_audio_problem(app, dev))
+            # another phone: not the FLX1's plugin to name, the FLX1 itself
+            dev.hello["phone"] = {"kind": "plinius", "model": "Volla Phone Plinius"}
+            self.assertIn("only the FuriLabs FLX1", PhoneBridgeApp.call_audio_problem(app, dev))
 
     def test_pipewire_on_this_pc(self):
         import socket

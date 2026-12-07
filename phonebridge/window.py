@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 misc-de
 # SPDX-License-Identifier: MIT
 """The window: overview, messages and the phone's settings for the phone
-chosen at the top left. Closing it only hides it - the panel icon stays."""
+chosen at the top left; PhoneBridge's own settings (prefs.py) from the main
+menu. Closing it only hides it - the panel icon stays."""
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, Gtk
 
-from . import i18n, text
+from . import text
 from .i18n import _
 from .calendar_page import CalendarPage
 from .contacts import ContactsPage
@@ -108,6 +109,8 @@ class MainWindow(Adw.ApplicationWindow):
             bp.add_setter(page.split, "collapsed", True)
         self.add_breakpoint(bp)
 
+        self.prefs = None           # PhoneBridge's settings: built when first asked for
+        self.connect("destroy", lambda *a: self.prefs is not None and self.prefs.release())
         self.connect("notify::is-active", lambda *a: self.messages.window_focus())
         self._picking = False
         self.devices_changed()
@@ -123,25 +126,33 @@ class MainWindow(Adw.ApplicationWindow):
         main.append(_("Phones …"), "app.devices")
         menu.append_section(None, main)
         prefs = Gio.Menu()
-        prefs.append(_("Notify about new messages"), "app.notify")
-        prefs.append(_("Show the phone's notifications"), "app.phone-notifications")
-        prefs.append(_("… also of apps open on this PC"), "app.phone-notifications-twice")
-        prefs.append_section(None, self.app.hidden_apps_menu)
-        prefs.append(_("Share the clipboard with the phone"), "app.clipboard-sync")
-        prefs.append(_("Start at login"), "app.autostart")
-        prefs.append(_("Look for updates"), "app.updates")
-        lang = Gio.Menu()
-        for code, label in i18n.LANGUAGES:
-            item = Gio.MenuItem.new(_(label) if code == "system" else label, None)
-            item.set_action_and_target_value("app.language", GLib.Variant("s", code))
-            lang.append_item(item)
-        prefs.append_submenu(_("Language"), lang)
+        prefs.append(_("PhoneBridge settings …"), "app.preferences")
         menu.append_section(None, prefs)
         end = Gio.Menu()
         end.append(_("About PhoneBridge"), "app.about")
         end.append(_("Quit"), "app.quit")
         menu.append_section(None, end)
         return menu
+
+    # -- PhoneBridge's own settings ------------------------------------------------
+    def show_prefs(self, page=None):
+        """The dialog of PhoneBridge's settings - one, kept while the window
+        lives; `page` "phone" or "general"."""
+        if self.prefs is None:
+            from .prefs import PrefsDialog
+            self.prefs = PrefsDialog(self.app)
+            self.prefs.set_device(self.app.active_device())
+        if page:
+            self.prefs.set_visible_page_name(page)
+        if self.get_visible_dialog() is not self.prefs:
+            self.prefs.present(self)
+        return self.prefs
+
+    def prefs_page(self):
+        """The page of PhoneBridge's settings shown now, or None when closed."""
+        if self.prefs is None or self.get_visible_dialog() is not self.prefs:
+            return None
+        return self.prefs.get_visible_page_name()
 
     def set_chrome(self, shown):
         """The bars around the pages - gone while the screen page is full screen."""
@@ -175,6 +186,8 @@ class MainWindow(Adw.ApplicationWindow):
             self._picking = False
         for page in self.pages:
             page.set_device(dev)
+        if self.prefs is not None:
+            self.prefs.set_device(dev)
         self._update_banner(dev)
         self.calls_changed(dev)
         self.update_badges()
@@ -194,6 +207,8 @@ class MainWindow(Adw.ApplicationWindow):
             self.overview.device_changed()
             for page in self.pages[1:]:
                 page.device_changed()
+            if self.prefs is not None:
+                self.prefs.device_changed()
             self._update_banner(dev)
 
     def threads_changed(self, dev):
@@ -276,5 +291,9 @@ class MainWindow(Adw.ApplicationWindow):
 
     def toast(self, message):
         # plain text: names, SMS senders and error messages are not markup
-        self.toasts.add_toast(Adw.Toast(title=message, use_markup=False))
+        toast = Adw.Toast(title=message, use_markup=False)
+        if self.prefs is not None and self.get_visible_dialog() is self.prefs:
+            self.prefs.add_toast(toast)     # the window is behind the dialog
+        else:
+            self.toasts.add_toast(toast)
 

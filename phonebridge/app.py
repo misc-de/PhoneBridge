@@ -219,6 +219,7 @@ class PhoneBridgeApp(Adw.Application):
         add("devices", lambda *a: self.show_devices())
         add("login", lambda a, p: self.ask_password(self.devices.get(p.get_string())), "s")
         add("about", lambda *a: self.show_about())
+        add("preferences", lambda *a: self.show_prefs())
         add("send", lambda *a: self.ask_send())
         add("search", lambda *a: self.show_search())
         add("screenshot", lambda *a: self.screenshot())
@@ -232,8 +233,6 @@ class PhoneBridgeApp(Adw.Application):
         add("phone-dismiss", self._on_phone_dismiss, "(su)")
         add("phone-hide-app", self._on_phone_hide_app, "(ssu)")
         add("phone-show-app", self._on_phone_show_app, "s")
-        self.hidden_apps_menu = Gio.Menu()
-        self._hidden_apps_changed()
         add("clipboard-sync", self._on_clipboard_sync_toggle, None,
             GLib.Variant("b", bool(self.cfg.get("clipboard_sync", False))))
         add("clipboard-to-phone", lambda *a: self.clipboard_to_phone())
@@ -244,6 +243,7 @@ class PhoneBridgeApp(Adw.Application):
                              GLib.Variant("s", self.cfg["language"]))
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("app.search", ["<Control>k"])
+        self.set_accels_for_action("app.preferences", ["<Control>comma"])
 
     # -- phones -----------------------------------------------------------
     def sync_devices(self):
@@ -541,7 +541,7 @@ class PhoneBridgeApp(Adw.Application):
 
     def _on_phone_hide_app(self, action, param):
         """An app of the phone whose notifications stay on the phone from now
-        on - shown again from the menu (hidden_apps_menu)."""
+        on - shown again from PhoneBridge's settings (prefs.py)."""
         name, dev_id, nid = param.unpack()
         self.withdraw_notification(phone_note_id(dev_id, nid))
         if not name or self.app_hidden(name):
@@ -559,18 +559,9 @@ class PhoneBridgeApp(Adw.Application):
         self._hidden_apps_changed()
 
     def _hidden_apps_changed(self):
-        """The menu's section of the hidden apps: empty (so not there) while
-        none is hidden, else a submenu that shows each one again."""
-        self.hidden_apps_menu.remove_all()
-        hidden = self.cfg.get("phone_notifications_hidden", [])
-        if not hidden:
-            return
-        sub = Gio.Menu()
-        for name in sorted(hidden, key=str.casefold):
-            item = Gio.MenuItem.new(_("Show %s again") % name, None)
-            item.set_action_and_target_value("app.phone-show-app", GLib.Variant("s", name))
-            sub.append_item(item)
-        self.hidden_apps_menu.append_submenu(_("Phone apps hidden here"), sub)
+        """The list of hidden apps in PhoneBridge's settings."""
+        if self.window is not None and self.window.prefs is not None:
+            self.window.prefs.hidden_apps_changed()
 
     def _on_phone_notifications_toggle(self, action, value):
         action.set_state(value)
@@ -1120,6 +1111,10 @@ class PhoneBridgeApp(Adw.Application):
         if status.get("pipewire") is False:
             return _("PipeWire is not running on the phone.")
         if not self.call_audio_possible(dev):
+            from .settings_spec import phone_kind
+            if phone_kind(dev) != "flx1":
+                return _("This phone has no call audio channels for it - so far only "
+                         "the FuriLabs FLX1 has them.")
             return _("The phone has no call audio channels (droid-call-sink/-source) - "
                      "they come with the patched audio plugin.")
         return None
@@ -1182,7 +1177,8 @@ class PhoneBridgeApp(Adw.Application):
     def _pc_audio_changed(self, dev):
         if self.window is not None:
             self.window.calls_changed(dev)
-            self.window.settings.quick.update()
+            if self.window.prefs is not None:
+                self.window.prefs.call_audio.update()
 
     def current_call(self, dev_id):
         calls = self.calls.get(dev_id, [])
@@ -1541,6 +1537,10 @@ class PhoneBridgeApp(Adw.Application):
         n.add_button(_("Open PhoneBridge"), "app.show")
         self.send_notification("tray", n)
 
+    def show_prefs(self, page=None):
+        """PhoneBridge's own settings (prefs.py) over the window."""
+        return self.show_window().show_prefs(page)
+
     def show_window(self, page=None):
         if self.window is None:
             from .window import MainWindow
@@ -1632,6 +1632,7 @@ class PhoneBridgeApp(Adw.Application):
 
     def debug_info(self):
         from . import desktop, update
+        from .settings_spec import phone_kind, phone_model
         return "\n".join((
             "PhoneBridge %s (%s)" % (VERSION, update.installed() or "source tree"),
             "Desktop: %s (%s)" % (desktop.name(), os.environ.get("XDG_CURRENT_DESKTOP", "")),
@@ -1641,7 +1642,9 @@ class PhoneBridgeApp(Adw.Application):
                 "is taken" if desktop.click_on_notification() else "shows as a button"),
             "Panel icon: %s" % ("shown" if self.tray is not None and self.tray.hosted
                                 else "no panel shows it"),
-            "Dark: %s" % Adw.StyleManager.get_default().get_dark()))
+            "Dark: %s" % Adw.StyleManager.get_default().get_dark())
+            + tuple("Phone: %s (%s)" % (phone_kind(d), phone_model(d))
+                    for d in self.devices.values() if d.hello))
 
     def show_about(self):
         about = Adw.AboutDialog(
@@ -1649,7 +1652,8 @@ class PhoneBridgeApp(Adw.Application):
             version=VERSION, developer_name="misc-de",
             license_type=Gtk.License.MIT_X11,
             comments=_("Your Linux phone in the panel: battery, messages and "
-                       "settings of your FuriOS/Phosh phone, over SSH."),
+                       "settings of your Phosh phone - the FuriLabs FLX1, the Volla "
+                       "Phone Plinius or another one - over SSH."),
             debug_info=self.debug_info())
         about.present(self.show_window())
 
@@ -1768,10 +1772,13 @@ class PhoneBridgeApp(Adw.Application):
         if self.window is not None:
             page = self.window.current_page()
             visible = self.window.is_visible()
+            prefs = self.window.prefs_page()
             self.window.destroy()
             self.window = None
             if visible:
                 self.show_window(page)
+                if prefs is not None:
+                    self.window.show_prefs(prefs)
 
 
 PENDING = object()      # in pc_audio while the phone's microphone is being muted

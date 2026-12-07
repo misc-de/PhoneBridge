@@ -5,6 +5,8 @@ commands, relocatable schemas included. Writes go to GSettings' memory
 backend (run-tests.sh), never to a real dconf."""
 
 import os
+import shutil
+import tempfile
 import unittest
 from unittest import mock
 
@@ -15,7 +17,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk  # noqa: E402
 
 from phonebridge import agent  # noqa: E402
-from phonebridge.settings_spec import SECTIONS, keys_of  # noqa: E402
+from phonebridge.settings_spec import (PHONES, SECTIONS, keys_of, phone_kind,  # noqa: E402
+                                       phone_model, shown_on)
 
 
 HAVE_DISPLAY = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
@@ -34,11 +37,91 @@ class Spec(unittest.TestCase):
                     if row[0] == "switch" and row[4] is not None:
                         self.assertEqual(len(row[4]), 2, row)
 
+    def test_phones_named_are_known(self):
+        for section in SECTIONS:
+            for kind in section.get("phones", ()):
+                self.assertIn(kind, PHONES, section["id"])
+        # PhoneBridge's own settings are not among the phone's
+        self.assertFalse({"pc", "backup", "webcam"} & {s["id"] for s in SECTIONS})
+
+    def test_sections_follow_the_phone(self):
+        assistant = next(s for s in SECTIONS if s["id"] == "assistant")
+        self.assertTrue(shown_on(assistant, "plinius"))
+        self.assertFalse(shown_on(assistant, "flx1"))
+        self.assertFalse(shown_on(assistant, "phosh"))
+        appearance = next(s for s in SECTIONS if s["id"] == "appearance")
+        self.assertTrue(all(shown_on(appearance, k) for k in PHONES))
+
+    def test_kind_and_model_of_a_device(self):
+        dev = mock.Mock(hello=None)
+        self.assertEqual(phone_kind(dev), "phosh")        # not connected yet
+        self.assertEqual(phone_model(dev), "Phosh phone")
+        self.assertEqual(phone_kind(None), "phosh")
+        dev.hello = {"phone": {"kind": "plinius", "model": ""}}
+        self.assertEqual(phone_kind(dev), "plinius")
+        self.assertEqual(phone_model(dev), "Volla Phone Plinius")
+        dev.hello = {"phone": {"kind": "flx1", "model": "FuriLabs FLX1s"}}
+        self.assertEqual(phone_model(dev), "FuriLabs FLX1s")
+        dev.hello = {"phone": {"kind": "toaster", "model": "Brand X"}}
+        self.assertEqual(phone_kind(dev), "phosh")        # a kind this side does not know
+        self.assertEqual(phone_model(dev), "Brand X")
+
     def test_keys_of_with_requirements(self):
         screen = next(s for s in SECTIONS if s["id"] == "screen")
         keys = keys_of(screen)
         self.assertIn(["io.furios.gesture", "glove-mode-supported"], keys)
         self.assertEqual(len(keys), len({" ".join(k) for k in keys}))
+
+
+class WhichPhone(unittest.TestCase):
+    """agent.phone_kind on made-up system trees."""
+
+    def tree(self, files):
+        root = tempfile.mkdtemp(prefix="phonebridge-sysroot-")
+        self.addCleanup(shutil.rmtree, root, True)
+        for path, content in files.items():
+            full = os.path.join(root, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w") as f:
+                f.write(content)
+        patch = mock.patch.dict(os.environ, {"PHONEBRIDGE_SYSROOT": root})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_plinius(self):
+        self.tree({"usr/share/plinius/device.conf": "[Device]\n",
+                   "etc/os-release": 'ID=archarm\nPRETTY_NAME="Arch Linux ARM"\n',
+                   "sys/firmware/devicetree/base/model": "MT6878\0"})
+        self.assertEqual(agent.phone_kind(), ("plinius", "Volla Phone Plinius"))
+
+    def test_flx1_by_its_system(self):
+        self.tree({"etc/os-release": 'NAME="FuriOS"\nID=furios\nID_LIKE=debian\n'})
+        self.assertEqual(agent.phone_kind(), ("flx1", "FuriLabs FLX1"))
+
+    def test_flx1s_by_its_model(self):
+        self.tree({"usr/lib/os-release": "ID=debian\n",
+                   "sys/firmware/devicetree/base/model": "FuriLabs FLX1s\0"})
+        self.assertEqual(agent.phone_kind(), ("flx1", "FuriLabs FLX1s"))
+
+    def test_another_phosh_phone(self):
+        self.tree({"etc/os-release": "ID=postmarketos\n# a comment\nPRETTY_NAME='pmOS'\n",
+                   "sys/firmware/devicetree/base/model": "PINE64 PinePhone\0"})
+        self.assertEqual(agent.phone_kind(), ("phosh", "PINE64 PinePhone"))
+        os.remove(os.path.join(os.environ["PHONEBRIDGE_SYSROOT"],
+                               "sys/firmware/devicetree/base/model"))
+        self.assertEqual(agent.phone_kind(), ("phosh", "pmOS"))
+
+    def test_nothing_to_go_by(self):
+        self.tree({})
+        self.assertEqual(agent.phone_kind(), ("phosh", ""))
+
+    def test_hello_says_it(self):
+        self.tree({"usr/share/plinius/device.conf": ""})
+        fake = mock.Mock(last_sms_id=0, modem=None)
+        with mock.patch.object(agent, "pipewire_state", return_value=(False, False)), \
+                mock.patch.object(agent, "call_audio_nodes", return_value=False):
+            hello = agent.cmd_hello(fake, {})
+        self.assertEqual(hello["phone"], {"kind": "plinius", "model": "Volla Phone Plinius"})
 
 
 @unittest.skipUnless(os.environ.get("GSETTINGS_BACKEND") == "memory",
@@ -123,6 +206,17 @@ class Rows(unittest.TestCase):
         row.show({"value": "quiet", "range": ["enum", ["full", "quiet", "silent"]]})
         self.assertEqual(row.values, ["full", "quiet", "silent"])
         self.assertEqual(row.value(None), "quiet")
+
+    def test_enum_only_the_values_named(self):
+        row, page = self.row("enum", "org.plinius.ambient", "effect", "Effect",
+                             {"none": "None", "snow": "Snow"}, {"only": True})
+        page.updating = True
+        row.show({"value": "snow", "range": ["enum", ["none", "snow", "panorama"]]})
+        self.assertEqual(row.values, ["none", "snow"])
+        # set on the phone itself: kept, so the row shows it
+        row.show({"value": "panorama", "range": ["enum", ["none", "snow", "panorama"]]})
+        self.assertEqual(row.values, ["none", "snow", "panorama"])
+        self.assertEqual(row.value(None), "panorama")
 
     def test_missing_key_or_feature_hides(self):
         row, page = self.row("switch", "io.furios.gesture", "glove-mode-enabled", "Glove",

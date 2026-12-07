@@ -1,13 +1,16 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 misc-de
 # SPDX-License-Identifier: MIT
 """What the settings page offers of the phone's own settings (GSettings of
-GNOME, Phosh, feedbackd, FuriOS and the apps), section by section.
+GNOME, Phosh, feedbackd, FuriOS, the Volla Phone Plinius and the apps),
+section by section. PhoneBridge's own settings (calls at the PC, webcam,
+photo backup ...) are not here but in its preferences (prefs.py).
 
 A row: (kind, schema, key, label, extra, options)
   switch  extra None for a boolean, or (value when on, value when off);
           options "invert": the switch says the opposite of the key
   choice  extra ((value, label), ...)
-  enum    extra {value: label} for the values of an enum key
+  enum    extra {value: label} for the values of an enum key (or a string
+          key with choices); options "only": just the values named here
   spin    extra (lowest, highest, step, digits); options "unit"
   scale   extra (lowest, highest) - a slider
   flag    extra: one value of a string list (flags or a plain list) - the
@@ -15,7 +18,11 @@ A row: (kind, schema, key, label, extra, options)
   entry   a text
 options "subtitle", "requires" (schema, key) that must be true for the row
 to show - e.g. a FuriOS feature the hardware has - and "path" for a
-relocatable schema. A key the phone does not have hides its row."""
+relocatable schema. A key the phone does not have hides its row.
+
+A section with "phones" shows only on those phones (phone_kind): "flx1" (the
+FuriLabs FLX1/FLX1s under FuriOS), "plinius" (the Volla Phone Plinius) or
+"phosh" (any other Phosh phone)."""
 
 from .i18n import N_
 
@@ -26,16 +33,18 @@ LOCK_DELAYS = ((0, N_("At once")), (30, "30 s"), (60, "1 min"), (120, "2 min"),
 TEXT_SIZES = ((0.85, N_("Small")), (1.0, N_("Normal")), (1.15, N_("Large")),
               (1.3, N_("Larger")), (1.5, N_("Largest")))
 UNITS = {"minutes": N_("minutes"), "hours": N_("hours"), "days": N_("days")}
+PHONES = ("flx1", "plinius", "phosh")
+PHONE_NAMES = {"flx1": "FuriLabs FLX1", "plinius": "Volla Phone Plinius",
+               "phosh": N_("Phosh phone")}
+# the assistant button of the Plinius (plinius-assist)
+BUTTON_ACTIONS = {"none": N_("Nothing"), "assistant": N_("Voice assistant"),
+                  "torch": N_("Torch"), "screenshot": N_("Screenshot"),
+                  "camera": N_("Camera"), "silent": N_("Silent mode"),
+                  "lock": N_("Lock the screen"), "custom": N_("A command of your own")}
 
 SECTIONS = (
     {"id": "quick", "title": N_("Quick settings"), "icon": "preferences-system-symbolic",
      "special": "quick"},
-    {"id": "pc", "title": N_("Calls at the PC"), "icon": "audio-headset-symbolic",
-     "special": "pc"},
-    {"id": "backup", "title": N_("Photo backup"), "icon": "camera-photo-symbolic",
-     "special": "backup"},
-    {"id": "webcam", "title": N_("Webcam"), "icon": "camera-web-symbolic",
-     "special": "webcam"},
     {"id": "appearance", "title": N_("Appearance"), "icon": "preferences-desktop-appearance-symbolic",
      "groups": (
          (None, None, (
@@ -69,6 +78,36 @@ SECTIONS = (
              ("switch", "org.gnome.desktop.calendar", "show-weekdate",
               N_("Show week numbers"), None, {}),
          )),
+         (N_("Home screen"), None, (
+             ("enum", "org.plinius.display", "notch", N_("Camera notch"), {
+                 "auto": N_("Automatic"), "none": N_("None"), "left": N_("Left"),
+                 "center": N_("Centre"), "right": N_("Right")}, {}),
+             ("switch", "org.plinius.display", "notch-search", N_("Search from the notch"),
+              None, {}),
+             ("switch", "org.plinius.display", "app-grid-search",
+              N_("Search in the app overview"), None, {}),
+             ("switch", "org.plinius.display", "app-grid-app-names", N_("App names"),
+              None, {"subtitle": N_("Names under the app icons")}),
+             ("switch", "org.plinius.display", "app-grid-folder-dock",
+              N_("Folders at the bottom"), None,
+              {"subtitle": N_("Folders in one row at the bottom edge, scrolling sideways")}),
+             ("switch", "org.plinius.display", "app-grid-pages", N_("Apps on pages"),
+              None, {"subtitle": N_("Pages that swipe sideways")}),
+             ("enum", "org.plinius.display", "overview-running-apps", N_("Open apps"), {
+                 "top": N_("At the top"), "bottom": N_("At the bottom")}, {}),
+         )),
+         (N_("Animation over the background"), None, (
+             ("enum", "org.plinius.ambient", "effect", N_("Effect"), {
+                 "none": N_("None"), "snow": N_("Snow"), "dust": N_("Dust in the light"),
+                 "fireflies": N_("Fireflies"), "rain": N_("Rain"),
+                 "balls": N_("Rolling balls"), "water": N_("Water")}, {"only": True}),
+             ("enum", "org.plinius.ambient", "density", N_("Amount"), {
+                 "low": N_("Low"), "medium": N_("Medium"), "high": N_("High")}, {}),
+         )),
+         (N_("Desktop on a monitor or TV"), None, (
+             ("enum", "org.plinius.desktop", "bar-position", N_("Bar"), {
+                 "top": N_("At the top"), "bottom": N_("At the bottom")}, {}),
+         )),
      )},
     {"id": "screen", "title": N_("Screen and power"), "icon": "video-display-symbolic",
      "groups": (
@@ -85,6 +124,10 @@ SECTIONS = (
               N_("High contrast in bright light"), None, {}),
              ("spin", "sm.puri.phosh", "automatic-high-contrast-threshold",
               N_("Bright light from"), (50, 50000, 50, 0), {"unit": "lux"}),
+             ("switch", "org.plinius.display", "always-on-display",
+              N_("Always-on display"), None, {}),
+             ("switch", "org.plinius.assistant-button", "cover",
+              N_("Flip cover switches the screen"), None, {}),
          )),
          (N_("Power"), None, (
              ("switch", "sm.puri.phosh", "enable-suspend", N_("Suspend in the power menu"),
@@ -137,7 +180,8 @@ SECTIONS = (
     {"id": "notifications", "title": N_("Notifications"), "icon": "preferences-system-notifications-symbolic",
      "groups": (
          (None, N_("These settings apply on the phone. Which notifications this PC "
-                   "shows as well: the main menu, and “Hide this app here” on each one."), (
+                   "shows as well: PhoneBridge settings in the main menu, and “Hide this "
+                   "app here” on each one."), (
              ("switch", "org.gnome.desktop.notifications", "show-banners",
               N_("Notification banners"), None, {}),
              ("switch", "mobi.phosh.shell.cell-broadcast", "enabled",
@@ -272,6 +316,12 @@ SECTIONS = (
               "key-indicator", {}),
              ("flag", "mobi.phosh.osk", "osk-features", N_("Swipe over the keys"),
               "key-drag", {}),
+             ("enum", "org.plinius.keyboard", "style", N_("Look"), {
+                 "glass": N_("Glass"), "original": N_("Original")}, {}),
+             ("switch", "org.plinius.keyboard", "word-suggestions",
+              N_("Word suggestions in every text field"), None, {}),
+             ("switch", "org.plinius.dictate", "enabled", N_("Speech to text"), None,
+              {"subtitle": N_("The microphone key of the keyboard")}),
          )),
          (N_("Keyboard size (Squeekboard)"), None, (
              ("spin", "sm.puri.Squeekboard", "scale-in-vertical-screen-orientation",
@@ -316,9 +366,79 @@ SECTIONS = (
               (1, 365, 1, 0), {"unit": N_("days")}),
          )),
      )},
+    {"id": "assistant", "title": N_("Assistant"), "icon": "audio-input-microphone-symbolic",
+     "phones": ("plinius",),
+     "groups": (
+         (N_("Voice assistant"), None, (
+             ("switch", "org.plinius.wakeword", "enabled", N_("Start with the wake word"),
+              None, {}),
+             ("entry", "org.plinius.wakeword", "phrase", N_("Wake word"), None, {}),
+             ("switch", "org.plinius.ai", "lock-screen", N_("On the lock screen"), None,
+              {"subtitle": N_("Then only with what holds no personal data")}),
+             ("switch", "org.plinius.ai", "follow-up-listening",
+              N_("Listen for follow-up questions"), None, {}),
+             ("enum", "org.plinius.ai", "language", N_("Language"), {
+                 "auto": N_("Automatic"), "de": N_("German"), "en": N_("English"),
+                 "fr": N_("French"), "es": N_("Spanish")}, {}),
+             ("enum", "org.plinius.ai", "address", N_("Form of address"), {
+                 "auto": N_("Automatic"), "formal": N_("Formal"),
+                 "informal": N_("Informal")}, {}),
+             ("enum", "org.plinius.ai", "read-messages", N_("Read out new messages"), {
+                 "off": N_("Never"), "headset": N_("Only with a headset"),
+                 "always": N_("Always")}, {}),
+             ("spin", "org.plinius.ai", "history-days", N_("Keep conversations"),
+              (0, 365, 1, 0), {"unit": N_("days")}),
+         )),
+         (N_("Access to your data"), N_("What the assistant may read and act in."), (
+             ("flag", "org.plinius.ai", "data-access", N_("Contacts"), "contacts", {}),
+             ("flag", "org.plinius.ai", "data-access", N_("Calls"), "calls", {}),
+             ("flag", "org.plinius.ai", "data-access", N_("Messages"), "messages", {}),
+             ("flag", "org.plinius.ai", "data-access", N_("Email"), "email", {}),
+             ("flag", "org.plinius.ai", "data-access", N_("Calendar"), "calendar", {}),
+             ("flag", "org.plinius.ai", "data-access", N_("Notifications"),
+              "notifications", {}),
+             ("flag", "org.plinius.ai", "data-access", N_("Music and podcasts"), "media", {}),
+             ("flag", "org.plinius.ai", "data-access", N_("Files and photos"), "files", {}),
+         )),
+         (N_("Online sources"), N_("Off: nothing leaves the phone."), (
+             ("flag", "org.plinius.ai", "online-sources", N_("Weather"), "weather",
+              {"subtitle": N_("Open-Meteo, with the place you name or the phone's "
+                              "location rounded to about a kilometre")}),
+         )),
+         (N_("Assistant button"), None, (
+             ("enum", "org.plinius.assistant-button", "short-press", N_("Short press"),
+              BUTTON_ACTIONS, {}),
+             ("enum", "org.plinius.assistant-button", "double-press", N_("Double press"),
+              BUTTON_ACTIONS, {}),
+             ("enum", "org.plinius.assistant-button", "long-press", N_("Long press"),
+              BUTTON_ACTIONS, {}),
+         )),
+         (N_("Speech output"), None, (
+             ("scale", "org.plinius.speech", "rate", N_("Speech rate"), (0.5, 2.0), {}),
+             ("switch", "org.plinius.speech", "announce-callers", N_("Announce callers"),
+              None, {}),
+         )),
+     )},
     {"id": "all", "title": N_("All GNOME settings"), "icon": "system-search-symbolic",
      "special": "browse"},
 )
+
+
+def phone_kind(dev):
+    """What phone `dev` is, as its agent said (cmd_hello): a key of
+    PHONE_NAMES; "phosh" for one not known or not yet connected."""
+    kind = (((getattr(dev, "hello", None) or {}).get("phone")) or {}).get("kind")
+    return kind if kind in PHONES else "phosh"
+
+
+def phone_model(dev):
+    """The phone's model as its agent named it, else the name of its kind."""
+    model = (((getattr(dev, "hello", None) or {}).get("phone")) or {}).get("model")
+    return model or PHONE_NAMES[phone_kind(dev)]
+
+
+def shown_on(section, kind):
+    return kind in section.get("phones", PHONES)
 
 
 def keys_of(section):

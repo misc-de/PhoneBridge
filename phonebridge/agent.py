@@ -1092,6 +1092,45 @@ class Agent:
         return False
 
 
+# --- which phone -------------------------------------------------------------
+
+def _sysroot():
+    """Where the phone's system files are looked up - "/" on the phone; the
+    tests point it at a made-up tree."""
+    return os.environ.get("PHONEBRIDGE_SYSROOT", "/")
+
+
+def _read_text(path):
+    try:
+        with open(os.path.join(_sysroot(), path.lstrip("/")), "rb") as f:
+            return f.read(4096).decode("utf-8", "replace").replace("\0", "").strip()
+    except OSError:
+        return ""
+
+
+def os_release():
+    out = {}
+    for line in (_read_text("/etc/os-release") or _read_text("/usr/lib/os-release")).splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip():
+            out[key.strip()] = value.strip().strip("\"'")
+    return out
+
+
+def phone_kind():
+    """("plinius" | "flx1" | "phosh", the model's name): the Volla Phone
+    Plinius under Arch Linux ARM (its device package), the FuriLabs FLX1 or
+    FLX1s under FuriOS, or any other Phosh phone."""
+    model = _read_text("/sys/firmware/devicetree/base/model")
+    if os.path.exists(os.path.join(_sysroot(), "usr/share/plinius/device.conf")):
+        return "plinius", "Volla Phone Plinius"
+    rel = os_release()
+    names = " ".join((rel.get("ID", ""), rel.get("ID_LIKE", ""), rel.get("NAME", ""))).lower()
+    if "furios" in names or "flx1" in model.lower() or "furilabs" in model.lower():
+        return "flx1", model if "flx1" in model.lower() else "FuriLabs FLX1"
+    return "phosh", model or rel.get("PRETTY_NAME", "")
+
+
 # --- commands --------------------------------------------------------------
 
 @command("ping")
@@ -1101,7 +1140,9 @@ def cmd_ping(agent, args):
 
 @command("hello")
 def cmd_hello(agent, args):
+    kind, model = phone_kind()
     return {"version": VERSION, "hostname": socket.gethostname(),
+            "phone": {"kind": kind, "model": model},
             "sms_last_id": agent.last_sms_id,
             "has": {"sms": os.path.exists(CHATTY_DB), "voicebox": voicebox_installed(),
                     "call_audio": call_audio_nodes(),

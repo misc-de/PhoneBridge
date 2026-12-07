@@ -1029,8 +1029,6 @@ TRANSLATIONS = {
         'Gestern',
     'Yesterday, %s':
         'Gestern, %s',
-    'Your Linux phone in the panel: battery, messages and settings of your FuriOS/Phosh phone, over SSH.':
-        'Dein Linux-Phone in der Leiste: Akku, Nachrichten und Einstellungen deines FuriOS-/Phosh-Phones, per SSH.',
     'Your microphone':
         'Dein Mikrofon',
     '%d change:':
@@ -1245,8 +1243,6 @@ TRANSLATIONS = {
         'Auf dem Phone schließen',
     "Show the phone's notifications":
         'Benachrichtigungen des Phones zeigen',
-    "… also of apps open on this PC":
-        '… auch von Apps, die am PC offen sind',
     'RDP desktop':
         'RDP-Desktop',
     'Running':
@@ -1267,12 +1263,10 @@ TRANSLATIONS = {
         'Diese App hier ausblenden',
     'Notifications of %s now stay on the phone':
         'Benachrichtigungen von %s bleiben jetzt auf dem Phone',
-    'Show %s again':
-        '%s wieder zeigen',
     'Phone apps hidden here':
         'Hier ausgeblendete Phone-Apps',
-    'These settings apply on the phone. Which notifications this PC shows as well: the main menu, and “Hide this app here” on each one.':
-        'Diese Einstellungen gelten auf dem Phone. Welche Benachrichtigungen auch dieser PC zeigt: im Hauptmenü und mit „Diese App hier ausblenden“ an jeder Benachrichtigung.',
+    'These settings apply on the phone. Which notifications this PC shows as well: PhoneBridge settings in the main menu, and “Hide this app here” on each one.':
+        'Diese Einstellungen gelten auf dem Phone. Welche Benachrichtigungen auch dieser PC zeigt: PhoneBridge-Einstellungen im Hauptmenü und „Diese App hier ausblenden“ an jeder Benachrichtigung.',
     'The clipboard holds no text':
         'In der Zwischenablage ist kein Text',
     'Clipboard sent to %s':
@@ -1645,4 +1639,192 @@ TRANSLATIONS = {
         'dieser Bildschirm',
     'slow':
         'langsam',
+    'A command of your own':
+        'Ein eigener Befehl',
+    'Access to your data':
+        'Zugriff auf deine Daten',
+    'Also of apps open on this PC':
+        'Auch von Apps, die am PC offen sind',
+    'Always-on display':
+        'Always-on-Display',
+    'Amount':
+        'Menge',
+    'Animation over the background':
+        'Animation über dem Hintergrund',
+    'Announce callers':
+        'Anrufer ansagen',
+    'App names':
+        'App-Namen',
+    'Apps on pages':
+        'Apps auf Seiten',
+    'Assistant':
+        'Assistent',
+    'Assistant button':
+        'Assistenz-Taste',
+    'At the bottom':
+        'Unten',
+    'At the top':
+        'Oben',
+    'Automatic':
+        'Automatisch',
+    'Bar':
+        'Leiste',
+    'Both ways, by itself - passwords pass through clipboards':
+        'In beide Richtungen, von selbst – auch Passwörter gehen über die Zwischenablage',
+    'Camera notch':
+        'Kamera-Aussparung',
+    'Centre':
+        'Mitte',
+    'Clipboard':
+        'Zwischenablage',
+    'Desktop on a monitor or TV':
+        'Desktop am Monitor oder Fernseher',
+    'Double press':
+        'Doppelt drücken',
+    'Dust in the light':
+        'Staub im Licht',
+    'Effect':
+        'Effekt',
+    'Else a messenger open here notifies twice':
+        'Sonst meldet sich ein hier offener Messenger doppelt',
+    'English':
+        'Englisch',
+    'Files and photos':
+        'Dateien und Fotos',
+    'Fireflies':
+        'Glühwürmchen',
+    'Flip cover switches the screen':
+        'Klapphülle schaltet den Bildschirm',
+    'Folders at the bottom':
+        'Ordner unten',
+    'Folders in one row at the bottom edge, scrolling sideways':
+        'Ordner in einer Reihe am unteren Rand, seitlich zu blättern',
+    'Form of address':
+        'Anrede',
+    'Formal':
+        'Sie',
+    'French':
+        'Französisch',
+    'German':
+        'Deutsch',
+    'Glass':
+        'Glas',
+    'High':
+        'Viel',
+    'Home screen':
+        'Startbildschirm',
+    'Informal':
+        'Du',
+    'Keep conversations':
+        'Gespräche aufbewahren',
+    'Left':
+        'Links',
+    'Listen for follow-up questions':
+        'Auf Nachfragen hören',
+    'Lock the screen':
+        'Bildschirm sperren',
+    'Long press':
+        'Lang drücken',
+    'Look':
+        'Aussehen',
+    'Low':
+        'Wenig',
+    'Medium':
+        'Mittel',
+    'Music and podcasts':
+        'Musik und Podcasts',
+    'Names under the app icons':
+        'Namen unter den App-Symbolen',
+    'New messages, calls and voice messages':
+        'Neue Nachrichten, Anrufe und Sprachnachrichten',
+    'Nothing':
+        'Nichts',
+    'Off: nothing leaves the phone.':
+        'Aus: nichts verlässt das Phone.',
+    'Online sources':
+        'Online-Quellen',
+    'Only with a headset':
+        'Nur mit Headset',
+    'Open apps':
+        'Offene Apps',
+    "Open-Meteo, with the place you name or the phone's location rounded to about a kilometre":
+        'Open-Meteo, mit dem genannten Ort oder dem Standort des Phones, auf etwa einen Kilometer gerundet',
+    'Original':
+        'Original',
+    'Pages that swipe sideways':
+        'Seiten, die seitlich wischen',
+    'PhoneBridge':
+        'PhoneBridge',
+    'PhoneBridge settings':
+        'PhoneBridge-Einstellungen',
+    'PhoneBridge settings …':
+        'PhoneBridge-Einstellungen …',
+    'Phosh phone':
+        'Phosh-Phone',
+    'Rain':
+        'Regen',
+    'Read out new messages':
+        'Neue Nachrichten vorlesen',
+    'Releases on GitHub, every six hours':
+        'Veröffentlichungen auf GitHub, alle sechs Stunden',
+    'Right':
+        'Rechts',
+    'Rolling balls':
+        'Rollende Kugeln',
+    'Screenshot':
+        'Bildschirmfoto',
+    'Search from the notch':
+        'Suche aus der Aussparung',
+    'Search in the app overview':
+        'Suche in der App-Übersicht',
+    'Short press':
+        'Kurz drücken',
+    'Show again':
+        'Wieder zeigen',
+    'Silent mode':
+        'Lautlos',
+    'Snow':
+        'Schnee',
+    'Spanish':
+        'Spanisch',
+    'Speech output':
+        'Sprachausgabe',
+    'Speech rate':
+        'Sprechtempo',
+    'Speech to text':
+        'Spracheingabe',
+    'Start with the wake word':
+        'Mit dem Aktivierungswort starten',
+    'The microphone key of the keyboard':
+        'Die Mikrofontaste der Tastatur',
+    'The panel icon, without the window':
+        'Das Symbol in der Leiste, ohne das Fenster',
+    'Their notifications stay on the phone.':
+        'Ihre Benachrichtigungen bleiben auf dem Phone.',
+    'Then only with what holds no personal data':
+        'Dann nur mit dem, was keine persönlichen Daten enthält',
+    'This phone':
+        'Dieses Phone',
+    'This phone has no call audio channels for it - so far only the FuriLabs FLX1 has them.':
+        'Diesem Phone fehlen die Audiokanäle für Anrufe – bisher hat sie nur das FuriLabs FLX1.',
+    "Those of the phone's other apps, on this desktop too":
+        'Die der anderen Apps des Phones, auch auf diesem Desktop',
+    'Torch':
+        'Taschenlampe',
+    'Voice assistant':
+        'Sprachassistent',
+    'Wake word':
+        'Aktivierungswort',
+    'Water':
+        'Wasser',
+    'Weather':
+        'Wetter',
+    "What PhoneBridge does with this phone here. The phone's own settings are on the Settings page.":
+        'Was PhoneBridge hier mit diesem Phone macht. Die Einstellungen des Phones selbst stehen auf der Seite Einstellungen.',
+    'What the assistant may read and act in.':
+        'Was der Assistent lesen und wo er handeln darf.',
+    'Word suggestions in every text field':
+        'Wortvorschläge in jedem Textfeld',
+    'Your Linux phone in the panel: battery, messages and settings of your Phosh phone - the FuriLabs FLX1, the Volla Phone Plinius or another one - over SSH.':
+        'Dein Linux-Phone in der Leiste: Akku, Nachrichten und Einstellungen deines Phosh-Phones – FuriLabs FLX1, Volla Phone Plinius oder ein anderes – per SSH.',
 }

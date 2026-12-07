@@ -166,7 +166,25 @@ class App(unittest.TestCase):
         labels = [i.get("label") for i in self.app.menu_items()]
         self.assertIn("PhoneBridge öffnen", labels)
         self.assertIsNone(self.app.window)     # rebuilt when shown next
-        self.app.activate_action("language", GLib.Variant("s", "en"))
+        # shown, with PhoneBridge's settings open: both again in the new language
+        from phonebridge.window import MainWindow
+        win = self.window()
+        built, reopened = [], []
+
+        def show_window(page=None):
+            self.app.window = MainWindow(self.app)       # not presented in a test
+            built.append(page)
+            return self.app.window
+
+        with mock.patch.object(win, "is_visible", return_value=True), \
+                mock.patch.object(win, "prefs_page", return_value="general"), \
+                mock.patch.object(self.app, "show_window", show_window), \
+                mock.patch.object(MainWindow, "show_prefs",
+                                  lambda w, page=None: reopened.append(page)):
+            self.app.activate_action("language", GLib.Variant("s", "en"))
+        self.assertEqual(built, ["overview"])
+        self.assertEqual(reopened, ["general"])
+        self.assertEqual(config.load()["language"], "en")
 
     def test_6_devices(self):
         devices = config.load()["devices"] + [

@@ -18,11 +18,14 @@ install on the phone.
 <sub>The screenshots show invented people and data (`tools/screenshot-demo.py`,
 light and dark joined by `tools/screenshot-diagonal.py`).</sub>
 
-Made for Phosh phones, and explicitly for the **FuriLabs FLX1 / FLX1s** running FuriOS -
-that is where it is developed and tested. Other Phosh phones with the same stack (ofono,
-chatty, GNOME Calls, evolution-data-server) may work, but are not tested; calls at the PC
-need the FLX1's call audio. On the PC it runs on any desktop and adapts to it (see
-[Desktops](#desktops)).
+Made for Phosh phones, and explicitly for two of them: the **FuriLabs FLX1 / FLX1s**
+running FuriOS and the **Volla Phone Plinius** running Arch Linux ARM with Phosh. PhoneBridge
+tells which one it reaches and shows that phone's own settings - FuriOS' gestures on the
+FLX1; the assistant, wake word, assistant button, home screen, keyboard look and speech
+output on the Plinius. Other Phosh phones with the same stack (ofono, chatty, GNOME Calls,
+evolution-data-server) may work, but are not tested; they get the settings of GNOME, Phosh
+and the apps. Calls at the PC need the FLX1's call audio. On the PC it runs on any desktop
+and adapts to it (see [Desktops](#desktops)).
 
 ### Every page
 
@@ -58,11 +61,19 @@ need the FLX1's call audio. On the PC it runs on any desktop and adapts to it (s
   go back with one click), play music right there (a double click; it plays on while the
   folders change), download, upload (also by dragging files onto the window), new
   folder, rename, delete. Transfers show their progress and can be cancelled.
-- **Settings** - quick switches (mobile data, Wi-Fi, volume, ring and power profile, find the
-  phone), and the phone's own settings section by section: appearance, screen and power,
-  lock screen, notifications (per app too), sound and vibration, GNOME Calls and its SIP
-  accounts, Chatty, contacts, calendar reminders, keyboard, privacy and location - plus a
-  search over every GSettings key.
+- **Settings** - the phone's settings, below its model's name: quick switches (mobile data,
+  Wi-Fi, volume, ring and power profile, find the phone), and its own settings section by
+  section: appearance, screen and power, lock screen, notifications (per app too), sound and
+  vibration, GNOME Calls and its SIP accounts, Chatty, contacts, calendar reminders,
+  keyboard, privacy and location - plus a search over every GSettings key. On the FLX1 its
+  gestures and sensors as well; on the Plinius its home screen (camera notch, app overview),
+  the animation over the background, always-on display, flip cover, the keyboard's look and
+  speech to text, and a section *Assistant*: voice assistant, wake word, access to data,
+  online sources, the assistant button and speech output.
+- **PhoneBridge settings** - what PhoneBridge itself does, apart from the phone's settings
+  (*Menu → PhoneBridge settings …*, Ctrl+,): calls at the PC, the webcam and the photo
+  backup for the phone chosen; notifications, the clipboard, the start at login, updates
+  and the language for all.
 - **Phone links** - `tel:`, `callto:` and `sms:` links anywhere on the desktop (browser, mail)
   open in PhoneBridge: the number in the dial pad, one click to call; the conversation with
   the link's text.
@@ -71,9 +82,9 @@ need the FLX1's call audio. On the PC it runs on any desktop and adapts to it (s
   this PC's. Ringing, notifications and calls stay on the phone; the choice is kept per phone.
 - **Photo backup** - new photos and videos of the phone's camera come to a folder on the PC
   by themselves, every half hour while the phone is on Wi-Fi; what was backed up once is
-  not fetched again (*Settings → Photo backup*).
+  not fetched again (*PhoneBridge settings → This phone*).
 - **Clipboard** - text to the phone or from it by hand (panel menu, window menu), or shared
-  both ways by itself once switched on (*Menu → Share the clipboard with the phone*; off
+  both ways by itself once switched on (*PhoneBridge settings → General*; off
   by default - passwords pass through clipboards).
 - **Send to the phone** - a web link opens in the phone's browser, files and folders land in
   its Downloads (never over an existing file) with a notification there. From the panel
@@ -81,10 +92,10 @@ need the FLX1's call audio. On the PC it runs on any desktop and adapts to it (s
 - **Notifications** on the desktop for new messages, calls, voice messages, a full battery
   and one running empty - with the person's picture, text buttons, gone after 10 seconds.
   The phone's other apps too (messengers, mail, calendar …): *Close on the phone* closes one
-  there, and one closed on the phone goes here as well. *Menu → Show the phone's
-  notifications* turns that off.
-- **Webcam** - the phone's front or back camera as this PC's webcam (*Settings → Webcam* or
-  the panel menu): in every program once a virtual camera is set up (v4l2loopback - the
+  there, and one closed on the phone goes here as well. *PhoneBridge settings → General*
+  turns that off, and lists the apps hidden here with *Hide this app here*.
+- **Webcam** - the phone's front or back camera as this PC's webcam (*PhoneBridge settings*,
+  or the panel menu): in every program once a virtual camera is set up (v4l2loopback - the
   app does it with one password prompt), else as a PipeWire camera (OBS, GNOME Snapshot …).
   720p H.264 over SSH, the camera on only while it is used. *Test …* shows the live
   picture as programs get it, with its size and pictures a second.
@@ -175,7 +186,8 @@ typelib-1_0-Adw-1 python3-pycairo openssh-clients`. PhoneBridge names the missin
 the command for the distribution it runs on.
 
 **On the phone** - an SSH server, Python 3 with PyGObject, and the usual mobile stack (ofono,
-ModemManager, chatty, GNOME Calls, evolution-data-server), as FuriOS brings them.
+ModemManager, chatty, GNOME Calls, evolution-data-server), as FuriOS and the Plinius'
+system bring them.
 
 **The phone's screen** needs `wf-recorder` on the phone for the picture, `python3-evdev`
 for taps and keys from the PC and `wlr-randr` for turning it
@@ -202,7 +214,7 @@ It installs into `~/.local` only, puts PhoneBridge in the menu and starts it at 
 every six hours) - only releases, not every change on `main`. When there is one, *Update
 available* shows at the top left of the window; a click lists the changes and asks, and
 PhoneBridge installs the update and starts anew.
-*Menu → Look for updates* turns that off. Running the install line again updates as well.
+*PhoneBridge settings → General* turns that off. Running the install line again updates as well.
 
 Or from a checkout:
 
@@ -225,7 +237,8 @@ hotspot from the PC (no `nmcli`), loading `v4l2loopback` for the webcam (it work
 module is loaded), *Send to the phone* in the file managers' menus, and spotting apps that run
 on this PC too (the sandbox does not see them). Run only one of the two at a time.
 
-At the first start PhoneBridge asks for the phone's address and user (`furios` on FuriOS) and
+At the first start PhoneBridge asks for the phone's address and user (`furios` on FuriOS,
+`plinius` on the Volla Phone Plinius) and
 connects right away. If the phone does not take the PC's SSH key yet, it asks for the password
 once and puts the key on the phone (like `ssh-copy-id`); without an SSH key on the PC it offers
 to make one. More phones: *Menu → Phones …*.

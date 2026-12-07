@@ -1,18 +1,20 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 misc-de
 # SPDX-License-Identifier: MIT
-"""The phone's settings: the quick switches, calls at the PC, and the
-settings of GNOME, Phosh, feedbackd, FuriOS and the apps (settings_spec),
-section by section - and every other GSettings key through a search.
+"""The phone's settings: the quick switches, and the settings of GNOME,
+Phosh, feedbackd, FuriOS, the Volla Phone Plinius and the apps
+(settings_spec), section by section - and every other GSettings key through
+a search. PhoneBridge's own settings are not here (prefs.py).
 
-A setting the phone does not have is left out; a section is read when it
-is opened, and a change goes to the phone at once."""
+The sections follow the phone (FLX1, Plinius or another Phosh phone); a
+setting the phone does not have is left out; a section is read when it is
+opened, and a change goes to the phone at once."""
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
 from . import text
 from .i18n import N_, _
 from .quick import QuickSettings
-from .settings_spec import SECTIONS, keys_of
+from .settings_spec import SECTIONS, keys_of, phone_kind, phone_model, shown_on
 
 NOTIFY_APP_KEYS = (("show-banners", N_("Banners")), ("enable-sound-alerts", N_("Sound")),
                    ("show-in-lock-screen", N_("On the lock screen")),
@@ -84,6 +86,8 @@ class SettingRow:
             self.widget.set_active(self.extra in (v or []))
         elif self.kind == "enum":
             options = info["range"][1] if info["range"][0] == "enum" else [v]
+            if self.opts.get("only"):
+                options = [o for o in options if o in self.extra or o == v]
             self._set_choices([(o, _(self.extra[o]) if o in self.extra else o)
                                for o in options])
             if v in self.values:
@@ -158,6 +162,7 @@ class PhoneSettingsPage(Gtk.Box):
         self.section_list.add_css_class("navigation-sidebar")
         self.section_list.connect("row-selected", self._on_section)
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.kind = None          # the phone's kind the sections are shown for
         for section in SECTIONS:
             row = Gtk.ListBoxRow()
             box = Gtk.Box(spacing=12, margin_top=8, margin_bottom=8, margin_start=6)
@@ -169,8 +174,11 @@ class PhoneSettingsPage(Gtk.Box):
             self.stack.add_named(self._build(section), section["id"])
         side_view = Adw.ToolbarView(content=Gtk.ScrolledWindow(
             child=self.section_list, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        # the phone's model below the title: its sections follow it
+        self.side_title = Adw.WindowTitle(title=_("Settings"))
         side_view.add_top_bar(Adw.HeaderBar(show_end_title_buttons=False,
-                                            show_start_title_buttons=False))
+                                            show_start_title_buttons=False,
+                                            title_widget=self.side_title))
         sidebar = Adw.NavigationPage(title=_("Settings"), child=side_view)
         content_view = Adw.ToolbarView(content=self.stack)
         content_view.add_top_bar(Adw.HeaderBar(show_end_title_buttons=False,
@@ -181,6 +189,7 @@ class PhoneSettingsPage(Gtk.Box):
                                              max_sidebar_width=300)
         self.append(self.split)
         self.section_list.select_row(self.section_list.get_row_at_index(0))
+        self._show_kind()
 
     # -- building -------------------------------------------------------------------
     def _build(self, section):
@@ -188,16 +197,6 @@ class PhoneSettingsPage(Gtk.Box):
         special = section.get("special")
         if special == "quick":
             page.add(self.quick.groups[0])
-        elif special == "pc":
-            page.add(self.quick.groups[1])
-        elif special == "webcam":
-            from .webcam_ui import WebcamGroup
-            self.webcam_group = WebcamGroup(self.app)
-            page.add(self.webcam_group)
-        elif special == "backup":
-            from .backup import BackupGroup
-            self.backup_group = BackupGroup(self.app)
-            page.add(self.backup_group)
         elif special == "browse":
             group = Adw.PreferencesGroup(
                 description=_("Every GSettings key of the phone, searchable and "
@@ -246,18 +245,30 @@ class PhoneSettingsPage(Gtk.Box):
         self.dev = dev
         self._loaded = {}
         self.quick.set_device(dev)
-        if hasattr(self, "backup_group"):
-            self.backup_group.set_device(dev)
-        if hasattr(self, "webcam_group"):
-            self.webcam_group.set_device(dev)
         self.device_changed()
+
+    def _show_kind(self):
+        """The sections of the phone's kind (FLX1, Plinius, another Phosh
+        phone), its model below the title. Known once the phone answered;
+        until then (and for an unknown one) the sections every phone has."""
+        dev = self.dev
+        kind = phone_kind(dev)
+        self.side_title.set_subtitle(_(phone_model(dev)) if dev is not None and dev.hello
+                                     else "")
+        if kind == self.kind:
+            return
+        self.kind = kind
+        n = 0
+        while (row := self.section_list.get_row_at_index(n)) is not None:
+            row.set_visible(shown_on(row.section, kind))
+            n += 1
+        selected = self.section_list.get_selected_row()
+        if selected is None or not selected.get_visible():
+            self.section_list.select_row(self.section_list.get_row_at_index(0))
 
     def device_changed(self):
         self.quick.update()
-        if hasattr(self, "backup_group"):
-            self.backup_group.update()
-        if hasattr(self, "webcam_group"):
-            self.webcam_group.update()
+        self._show_kind()
         online = self.dev is not None and self.dev.online
         if hasattr(self, "browse_row"):
             self.browse_row.set_sensitive(online)

@@ -451,6 +451,165 @@ class Pages(unittest.TestCase):
                          "user": "me", "host": "voip.example.net"})
         self.wait(lambda: not page.sip_group.rows_)
 
+    # -- the phone's settings follow the phone; PhoneBridge's own in a dialog ----------
+    def section_rows(self):
+        page, rows, n = self.win.settings, {}, 0
+        while (row := page.section_list.get_row_at_index(n)) is not None:
+            rows[row.section["id"]] = row
+            n += 1
+        return rows
+
+    def test_settings_follow_the_phone(self):
+        page = self.win.settings
+        rows = self.section_rows()
+        self.assertFalse({"pc", "webcam", "backup"} & set(rows))   # in the dialog now
+        # the test's "phone" is this PC with nothing to go by: another Phosh phone
+        self.assertFalse(rows["assistant"].get_visible())
+        self.assertEqual(page.side_title.get_subtitle(), "Phosh phone")
+        hello = self.dev.hello
+        self.addCleanup(lambda: (setattr(self.dev, "hello", hello), page.device_changed()))
+        self.dev.hello = dict(hello, phone={"kind": "plinius", "model": "Volla Phone Plinius"})
+        page.device_changed()
+        self.assertTrue(rows["assistant"].get_visible())
+        self.assertEqual(page.side_title.get_subtitle(), "Volla Phone Plinius")
+        page.section_list.select_row(rows["assistant"])
+        self.assertEqual(page.stack.get_visible_child_name(), "assistant")
+        # the FLX1 has no assistant: back to the first section
+        self.dev.hello = dict(hello, phone={"kind": "flx1", "model": "FuriLabs FLX1s"})
+        page.device_changed()
+        self.assertFalse(rows["assistant"].get_visible())
+        self.assertIs(page.section_list.get_selected_row(), rows["quick"])
+        self.assertEqual(page.side_title.get_subtitle(), "FuriLabs FLX1s")
+
+    def test_main_menu(self):
+        actions = []
+        menu = self.win._menu()
+        for i in range(menu.get_n_items()):
+            section = menu.get_item_link(i, "section")
+            for j in range(section.get_n_items()):
+                value = section.get_item_attribute_value(j, "action", None)
+                actions.append(value.get_string() if value else None)
+        self.assertIn("app.preferences", actions)
+        for gone in ("app.notify", "app.autostart", "app.updates", "app.clipboard-sync"):
+            self.assertNotIn(gone, actions)
+        self.assertEqual(self.app.get_accels_for_action("app.preferences"), ["<Control>comma"])
+
+    def test_bridge_settings(self):
+        from phonebridge.prefs import PrefsDialog
+        presented = []
+        with mock.patch.object(PrefsDialog, "present",
+                               lambda d, parent=None: presented.append(parent)):
+            prefs = self.app.show_prefs("general")
+            self.assertIs(self.win.show_prefs("phone"), prefs)     # one dialog, kept
+        self.assertEqual(presented, [self.win, self.win])
+        self.assertEqual(prefs.get_visible_page_name(), "phone")
+        self.assertIsNone(self.win.prefs_page())                  # never really shown
+        # the phone's page: what was on the settings page before
+        for group in (prefs.call_audio, prefs.webcam, prefs.backup):
+            self.assertIs(group.dev, self.dev)
+        self.assertEqual(prefs.intro.get_title(), "Testphone")
+        self.assertIn("Phosh phone · ", prefs.intro.get_description())
+        self.win.device_changed(self.dev)
+        self.app._pc_audio_changed(self.dev)
+        self.assertTrue(prefs.call_audio.get_visible())
+
+        # switches in step with the app's actions, both ways
+        switch = prefs.switches.get
+        notify = switch("notify")
+        before = self.app.cfg["notify"]
+        self.assertEqual(notify.get_active(), before)
+        notify.set_active(not before)
+        self.assertEqual(self.app.cfg["notify"], not before)
+        self.app.activate_action("notify", None)                  # from elsewhere
+        self.assertEqual(notify.get_active(), before)
+        twice = switch("phone-notifications-twice")
+        phone_notes = switch("phone-notifications")
+        phone_notes.set_active(False)
+        self.assertFalse(self.app.cfg["phone_notifications"])
+        self.assertFalse(twice.get_sensitive())
+        phone_notes.set_active(True)
+        self.assertTrue(twice.get_sensitive())
+        # refused (a sandbox without the portal): the switch goes back
+        autostart = switch("autostart")
+        was = autostart.get_active()
+        with mock.patch.object(config, "set_autostart",
+                               side_effect=GLib.Error("no portal")):
+            autostart.set_active(not was)
+        self.assertEqual(autostart.get_active(), was)
+
+        # apps hidden here: listed, and shown again from there
+        self.assertFalse(prefs.hidden.get_visible())
+        self.app.activate_action("phone-hide-app", GLib.Variant("(ssu)", ("Delta Chat", "test", 7)))
+        self.assertEqual([r.get_title() for r in prefs.hidden.rows_], ["Delta Chat"])
+        self.assertTrue(prefs.hidden.get_visible())
+        button = prefs.hidden.rows_[0].get_first_child()
+        while not isinstance(button, Gtk.Button):
+            button = button.get_first_child() if not button.get_next_sibling() \
+                else button.get_next_sibling()
+        button.emit("clicked")
+        self.assertEqual(self.app.cfg["phone_notifications_hidden"], [])
+        self.assertFalse(prefs.hidden.get_visible())
+
+        # toasts go into the dialog while it is shown, else into the window
+        with mock.patch.object(self.win, "get_visible_dialog", return_value=prefs), \
+                mock.patch.object(prefs, "add_toast") as into_dialog:
+            self.win.toast("hello")
+            self.assertEqual(self.win.prefs_page(), "phone")
+        into_dialog.assert_called_once()
+        # another language: asked for after the row's signal, not from inside it
+        asked = []
+        with mock.patch.object(self.app, "activate_action",
+                               lambda name, value: asked.append((name, value.unpack()))):
+            prefs.language.set_selected(2)                        # Deutsch
+            self.wait(lambda: asked)
+            prefs.language.set_selected(1)                        # English: as it is
+            run_loop_until(lambda: False, 0.2)
+        self.assertEqual(asked, [("language", "de")])
+
+    def test_calls_at_the_pc_settings(self):
+        from phonebridge.prefs import CallAudioGroup
+        group = CallAudioGroup(self.app)
+        group.set_device(self.dev)
+        cfg = self.app.cfg
+        self.addCleanup(cfg.update, {k: cfg[k] for k in (
+            "call_audio_echo", "call_audio_gain", "call_audio_auto")})
+        # changed here: kept, and a call's sound on the PC louder at once
+        running = mock.Mock(test=False, gain=1.0)
+        with mock.patch.dict(self.app.pc_audio, {"test": running}):
+            group.echo.set_active(not cfg["call_audio_echo"])
+            group.gain.set_value(3.5)
+            group.auto.set_active(True)
+            self.assertEqual(running.gain, 3.5)
+        self.assertEqual(config.load()["call_audio_gain"], 3.5)
+        self.assertTrue(config.load()["call_audio_auto"])
+        # the test of the sound path: on, its levels shown, off
+        asked = []
+        with mock.patch.object(self.app, "set_pc_audio",
+                               lambda dev, on, test=False: asked.append((on, test))):
+            group._on_test()
+            testing = mock.Mock(test=True, level_in=0.4, level_out=2.0)
+            with mock.patch.dict(self.app.pc_audio, {"test": testing}):
+                group._on_test()
+                group.update()
+                self.assertEqual(group.test_button.get_label(), "Stop")
+                self.assertTrue(group._test_tick)
+                self.assertTrue(group._test_levels())
+                self.assertEqual(group.test_out.get_value(), 1.0)     # at most full
+            self.assertFalse(group._test_levels())                    # ended: the tick too
+        self.assertEqual(asked, [(True, True), (False, True)])
+        self.assertEqual(group._test_tick, 0)
+
+    def test_bridge_settings_let_go_with_the_window(self):
+        from phonebridge.prefs import PrefsDialog
+        prefs = PrefsDialog(self.app)
+        self.assertTrue(prefs._bound)
+        prefs.set_device(None)
+        self.assertEqual(prefs.intro.get_title(), "No phone set up")
+        prefs.release()
+        self.assertEqual(prefs._bound, [])
+        self.app.activate_action("notify", None)                  # nothing left to call
+        self.app.activate_action("notify", None)
+
 
 class Widgets(unittest.TestCase):
     def test_parse_date(self):

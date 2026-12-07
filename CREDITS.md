@@ -40,4 +40,4 @@ PhoneBridge installs nothing there; it reads and changes what these do:
 | [grim](https://sr.ht/~emersion/grim/) | screenshots | MIT |
 | [wl-clipboard](https://github.com/bugaevc/wl-clipboard) | the clipboard | GPL-3.0 |
 | [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) / [GNOME Remote Desktop](https://gitlab.gnome.org/GNOME/gnome-remote-desktop) | the phone's desktop session over RDP | GPL-2.0+ |
-| [Phosh](https://phosh.mobi) and [FuriLabs](https://furilabs.com) / FuriOS | the phone it is made for | GPL-3.0+ / various |
+| [Phosh](https://phosh.mobi), [FuriLabs](https://furilabs.com) / FuriOS and the Volla Phone Plinius' Arch Linux ARM | the phones it is made for | GPL-3.0+ / various |
