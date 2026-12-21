@@ -194,5 +194,32 @@ class Payload(unittest.TestCase):
         self.assertNotIn("import phonebridge", source)
 
 
+class OfonoModem(unittest.TestCase):
+    """The modem the status comes from: the phone's own on the network, not a
+    car's hands-free link or the empty SIM slot ofono lists ahead of it."""
+
+    def pick(self, modems):
+        fake = mock.Mock(spec=["system"])
+        with mock.patch.object(agent, "call", return_value=(modems,)):
+            return agent.Agent._ofono_modem(fake)
+
+    def test_volla_plinius(self):
+        full = ["org.ofono.NetworkRegistration", "org.ofono.ConnectionManager"]
+        self.assertEqual(self.pick([
+            ("/hfp/org/bluez/hci0/dev_E4_70_10_5B_C3_44",
+             {"Type": "hfp", "Online": False, "Powered": False, "Interfaces": []}),
+            ("/ril_1", {"Type": "hardware", "Online": False, "Powered": True,
+                        "Interfaces": ["org.ofono.SimManager"]}),
+            ("/ril_0", {"Type": "hardware", "Online": True, "Powered": True,
+                        "Interfaces": full}),
+        ]), "/ril_0")
+
+    def test_only_hands_free(self):
+        self.assertIsNone(self.pick([("/hfp/x", {"Type": "hfp", "Online": True})]))
+
+    def test_none_online_yet(self):
+        self.assertEqual(self.pick([("/ril_1", {}), ("/ril_0", {})]), "/ril_0")
+
+
 if __name__ == "__main__":
     unittest.main()

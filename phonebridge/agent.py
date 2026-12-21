@@ -718,12 +718,27 @@ class Agent:
 
     # -- sources ----------------------------------------------------------
     def _ofono_modem(self):
+        """The phone's own modem that is on a network. ofono also lists a
+        paired car's or headset's hands-free link (type "hfp") and, with two
+        SIM slots, the empty one's - often ahead of it (Volla Phone Plinius:
+        the hfp one first, then /ril_1, then /ril_0 on the network)."""
         try:
             modems = call(self.system, "org.ofono", "/", "org.ofono.Manager",
                           "GetModems", None, "(a(oa{sv}))")[0]
         except RuntimeError:
             return None
-        return modems[0][0] if modems else None
+        modems = [(path, props) for path, props in modems
+                  if props.get("Type", "hardware") == "hardware"]
+        if not modems:
+            return None
+
+        def rank(modem):
+            path, props = modem
+            ifaces = props.get("Interfaces") or []
+            return (not props.get("Online", False),
+                    "org.ofono.NetworkRegistration" not in ifaces,
+                    not props.get("Powered", False), path)
+        return min(modems, key=rank)[0]
 
     def _ofono(self, iface):
         if not self.modem:
@@ -838,7 +853,8 @@ class Agent:
                     ("org.ofono", "org.ofono.VoiceCall", "PropertyChanged"),
                     ("org.ofono", "org.ofono.MessageManager", "IncomingMessage"),
                     ("org.ofono", "org.ofono.Manager", "ModemAdded"),
-                    ("org.ofono", "org.ofono.Manager", "ModemRemoved")):
+                    ("org.ofono", "org.ofono.Manager", "ModemRemoved"),
+                    ("org.ofono", "org.ofono.Modem", "PropertyChanged")):
                 self.system.signal_subscribe(
                     sender, iface, member, None, None, Gio.DBusSignalFlags.NONE,
                     self._on_signal)
@@ -980,8 +996,10 @@ class Agent:
             self._calls_pending = GLib.timeout_add(150, self._send_calls)
 
     def _on_signal(self, conn, sender, path, iface, signal, params):
-        if iface == "org.ofono.Manager":
-            self.modem = None           # modems came or went: look again
+        if iface == "org.ofono.Manager" or (
+                iface == "org.ofono.Modem"
+                and params.unpack()[0] in ("Online", "Powered", "Interfaces")):
+            self.modem = None           # modems came, went or went online: look again
             self._modem_tried = 0.0
         if iface in ("org.ofono.VoiceCallManager", "org.ofono.VoiceCall"):
             self.schedule_calls()
