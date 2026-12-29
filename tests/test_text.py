@@ -37,6 +37,8 @@ class Words(unittest.TestCase):
     def test_network(self):
         self.assertEqual(text.network(STATUS), "Telco · LTE · signal 60 %")
         self.assertEqual(text.network({"network": {"status": "searching"}}), "No network")
+        self.assertIsNone(text.network({"network": None, "sim": None}))
+        self.assertEqual(text.network({"network": None, "sim": False}), "No SIM card")
 
     def test_wifi(self):
         self.assertEqual(text.wifi(STATUS), "Home · 70 %")

@@ -4,6 +4,7 @@
 counts, panel menu, window pages, language. The window is built but never
 shown."""
 
+import json
 import os
 import unittest
 from unittest import mock
@@ -137,6 +138,24 @@ class App(unittest.TestCase):
         self.assertTrue(msgs.send_button.get_sensitive())
         msgs.entry.set_text("")
         self.assertFalse(msgs.send_button.get_sensitive())
+
+        # no SIM card: said, and nothing to write into - what was typed stays
+        msgs.entry.set_text("Hi")
+        self.assertFalse(msgs.no_sim.get_revealed())
+        status, calls = self.dev.status, msgs.call_button.get_sensitive()
+        self.dev._handle(json.dumps({"event": "status", "data": dict(
+            status, network=None, sim=False)}))
+        self.assertTrue(msgs.no_sim.get_revealed())
+        for widget in (msgs.entry, msgs.send_button, msgs.new_button):
+            self.assertFalse(widget.get_sensitive())
+        self.assertEqual(msgs.call_button.get_sensitive(), calls)
+        self.assertEqual(win.overview.mobile.value.get_label(), "No SIM card")
+        self.dev._handle(json.dumps({"event": "status", "data": dict(status, sim=True)}))
+        self.assertFalse(msgs.no_sim.get_revealed())
+        for widget in (msgs.entry, msgs.send_button, msgs.new_button):
+            self.assertTrue(widget.get_sensitive())
+        self.assertEqual(msgs.entry.get_text(), "Hi")
+        msgs.entry.set_text("")
 
         page = win.settings
         page.load(force=True)

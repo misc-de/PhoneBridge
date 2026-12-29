@@ -20,6 +20,7 @@ TECHNOLOGIES = {"gsm": "2G", "edge": "EDGE", "umts": "3G", "hspa": "3G+",
 # what the agent and the connection report, in the user's language
 ERRORS = (N_("not connected"), N_("connection lost"), N_("connection closed"),
           N_("no modem"), N_("no modem with SMS support"),
+          N_("no SIM card in the phone"),
           N_("number and text are needed"), N_("value out of range"),
           N_("the setting is read only"),
           N_("the phone's microphone could not be muted"), N_("chatty did not stop"),
@@ -60,8 +61,15 @@ def battery(status):
     return " · ".join(parts)
 
 
+def no_sim(status):
+    """The phone says it has no SIM card (an older agent says nothing)."""
+    return (status or {}).get("sim") is False
+
+
 def network(status):
     n = (status or {}).get("network")
+    if no_sim(status):
+        return _("No SIM card")
     if not n:
         return None
     if n.get("status") not in ("registered", "roaming"):

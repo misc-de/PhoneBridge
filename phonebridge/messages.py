@@ -174,6 +174,9 @@ class MessagesPage(Gtk.Box):
 
         conv_view = Adw.ToolbarView(content=self.conv_stack)
         conv_view.add_top_bar(conv_header)
+        self.no_sim = Adw.Banner(
+            title=_("No SIM card in the phone: SMS cannot be sent"), use_markup=False)
+        conv_view.add_top_bar(self.no_sim)
         conv_view.add_bottom_bar(self.compose_bar)
         self.content = Adw.NavigationPage(title=_("Conversation"), child=conv_view)
 
@@ -194,7 +197,10 @@ class MessagesPage(Gtk.Box):
 
     def device_changed(self):
         online = self.dev is not None and self.dev.online
-        self.new_button.set_sensitive(online)
+        no_sim = online and text.no_sim(self.dev.status)
+        self.no_sim.set_revealed(no_sim)
+        self.new_button.set_sensitive(online and not no_sim)
+        self.new_button.set_tooltip_text(_("No SIM card") if no_sim else _("New message"))
         self._update_compose()
 
     def threads(self):
@@ -345,6 +351,9 @@ class MessagesPage(Gtk.Box):
 
     # -- writing ----------------------------------------------------------
     def _writable(self):
+        return self._reachable() and not text.no_sim(self.dev.status)
+
+    def _reachable(self):
         info = self._thread_info(self.thread)
         return (self.dev is not None and self.dev.online and self.thread is not None
                 and not (info and info.get("group")))
@@ -356,7 +365,8 @@ class MessagesPage(Gtk.Box):
         self.call_button.set_visible(self.thread is not None)
         self.delete_button.set_visible(self.thread is not None)
         self.delete_button.set_sensitive(self.dev is not None and self.dev.online)
-        self.call_button.set_sensitive(writable and bool(
+        # not for want of a SIM: a SIP account calls without one
+        self.call_button.set_sensitive(self._reachable() and bool(
             (self.dev.hello or {}).get("has", {}).get("calls")))
         self._on_typing()
 

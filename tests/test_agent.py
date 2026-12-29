@@ -221,5 +221,45 @@ class OfonoModem(unittest.TestCase):
         self.assertEqual(self.pick([("/ril_1", {}), ("/ril_0", {})]), "/ril_0")
 
 
+class SmsModem(unittest.TestCase):
+    """The modem an SMS goes out with: the one with a SIM on the network,
+    wherever ModemManager lists it."""
+
+    MM = "org.freedesktop.ModemManager1.Modem"
+    EMPTY = {"State": -1, "StateFailedReason": 2}
+
+    def pick(self, *modems):
+        objs = {"/Modem/%d" % n: {self.MM: props, self.MM + ".Messaging": {}}
+                for n, props in modems}
+        objs["/SIM/0"] = {"org.freedesktop.ModemManager1.Sim": {}}
+        fake = mock.Mock(spec=["system"])
+        with mock.patch.object(agent, "call", return_value=(objs,)):
+            return agent.Agent._mm_modem(fake)
+
+    def test_empty_slot_first(self):
+        up = {"State": 11, "StateFailedReason": 0}
+        self.assertEqual(self.pick((1, self.EMPTY), (0, up)), "/Modem/0")
+        self.assertEqual(self.pick((0, up), (1, self.EMPTY)), "/Modem/0")
+
+    def test_no_sim(self):
+        with self.assertRaisesRegex(RuntimeError, "no SIM card in the phone"):
+            self.pick((0, self.EMPTY), (1, self.EMPTY))
+
+    def test_no_modem(self):
+        with self.assertRaisesRegex(RuntimeError, "no modem with SMS support"):
+            self.pick()
+
+    def sim(self, network, *answer, **kw):
+        fake = mock.Mock(spec=["_mm_modem"])
+        fake._mm_modem = mock.Mock(*answer, **kw)
+        return agent.Agent.sim(fake, network), fake._mm_modem.called
+
+    def test_sim(self):
+        self.assertEqual(self.sim({"status": "registered"}), (True, False))   # not asked
+        self.assertEqual(self.sim(None, return_value="/Modem/0"), (True, True))
+        self.assertEqual(self.sim(None, side_effect=RuntimeError(agent.NO_SIM)), (False, True))
+        self.assertEqual(self.sim(None, side_effect=RuntimeError("timeout")), (None, True))
+
+
 if __name__ == "__main__":
     unittest.main()

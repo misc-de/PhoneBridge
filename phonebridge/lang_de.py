@@ -485,6 +485,12 @@ TRANSLATIONS = {
         'nicht gesendet',
     'Not sent: %s':
         'Nicht gesendet: %s',
+    'no SIM card in the phone':
+        'keine SIM-Karte im Phone',
+    'No SIM card':
+        'Keine SIM-Karte',
+    'No SIM card in the phone: SMS cannot be sent':
+        'Keine SIM-Karte im Phone: SMS senden geht nicht',
     'Note':
         'Notiz',
     'Notes':

@@ -49,7 +49,8 @@ and adapts to it (see [Desktops](#desktops)).
   calls). SIP calls show like the others: the number out of the SIP address, the name from
   the address book (GNOME Calls itself leaves SIP callers unnamed).
 - **Messages** - chatty's SMS conversations with profile pictures: read, reply, write new ones,
-  delete whole conversations.
+  delete whole conversations. Without a SIM card in the phone the page says so, and that no
+  SMS can be sent.
 - **Contacts** - all address books of the phone (local and synced: CardDAV, Google …): look up,
   call, write (an email opens the PC's mail program), add, change and delete, with photos.
   Beside a contact - below it in a narrow window - what there is with the person: last

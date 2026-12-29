@@ -598,6 +598,9 @@ class DBusFailure(RuntimeError):
         self.name = name
 
 
+NO_SIM = "no SIM card in the phone"
+
+
 def call(conn, name, path, iface, method, args=None, reply=None, timeout=5000):
     if conn is None:
         raise DBusFailure("%s is not reachable" % name, "org.freedesktop.DBus.Error.ServiceUnknown")
@@ -750,15 +753,35 @@ class Agent:
         except RuntimeError:
             return {}
 
-    def _mm_modem(self):
+    def _mm_modem(self, timeout=5000):
+        """ModemManager's modem to send an SMS with: the one furthest along
+        to the network. With two SIM slots the empty one's is there as well,
+        failed (-1) for want of a SIM (2) - and often listed first."""
         objs = call(self.system, "org.freedesktop.ModemManager1",
                     "/org/freedesktop/ModemManager1",
                     "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
-                    None, "(a{oa{sa{sv}}})")[0]
-        for path, ifaces in objs.items():
-            if "org.freedesktop.ModemManager1.Modem.Messaging" in ifaces:
-                return path
-        raise RuntimeError("no modem with SMS support")
+                    None, "(a{oa{sa{sv}}})", timeout=timeout)[0]
+        modems = [(path, ifaces.get("org.freedesktop.ModemManager1.Modem") or {})
+                  for path, ifaces in objs.items()
+                  if "org.freedesktop.ModemManager1.Modem.Messaging" in ifaces]
+        if not modems:
+            raise RuntimeError("no modem with SMS support")
+        path, props = max(modems, key=lambda modem: modem[1].get("State", 0))
+        if props.get("State") == -1 and props.get("StateFailedReason") == 2:
+            raise RuntimeError(NO_SIM)
+        return path
+
+    def sim(self, network):
+        """False: no SIM card, so no SMS; None when nothing tells. Asked of
+        ModemManager, and only without a network: ofono calls an eSIM with
+        no profile on it present."""
+        if network:
+            return True
+        try:
+            self._mm_modem(timeout=1500)
+        except RuntimeError as e:
+            return False if str(e) == NO_SIM else None
+        return True
 
     def battery(self):
         path = "/org/freedesktop/UPower/devices/DisplayDevice"
@@ -842,8 +865,10 @@ class Agent:
                           "power_profile": self.power_profile(),
                           "feedback_profile": self.feedback_profile()}
             self._slow["pipewire"], self._slow["call_audio"] = self.call_audio()
+        network = self.network()
         return dict({"hostname": socket.gethostname(), "battery": self.battery(),
-                     "network": self.network(), "mobile_data": self.mobile_data(),
+                     "network": network, "sim": self.sim(network),
+                     "mobile_data": self.mobile_data(),
                      "display_on": self.display_on()},
                     **self._slow)
 
