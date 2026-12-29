@@ -701,6 +701,7 @@ class Agent:
         self.clip_watch = None
         self.notify_watch = None
         self.last_rx = time.monotonic()
+        self.ping_every = 20
         self._watch()
 
     @property
@@ -809,6 +810,14 @@ class Agent:
             return None
         return {"level": float(m.group(1)), "muted": "[MUTED]" in out}
 
+    def display_on(self):
+        """False while the shell has the display off; None when it does not
+        say. The PC then pings rarely: each ping wakes a sleeping phone."""
+        mode = get_prop(self.session, "org.gnome.Mutter.DisplayConfig",
+                        "/org/gnome/Mutter/DisplayConfig",
+                        "org.gnome.Mutter.DisplayConfig", "PowerSaveMode")
+        return mode == 0 if isinstance(mode, int) and mode >= 0 else None
+
     def power_profile(self):
         return get_prop(self.system, "org.freedesktop.UPower.PowerProfiles",
                         "/org/freedesktop/UPower/PowerProfiles",
@@ -834,7 +843,8 @@ class Agent:
                           "feedback_profile": self.feedback_profile()}
             self._slow["pipewire"], self._slow["call_audio"] = self.call_audio()
         return dict({"hostname": socket.gethostname(), "battery": self.battery(),
-                     "network": self.network(), "mobile_data": self.mobile_data()},
+                     "network": self.network(), "mobile_data": self.mobile_data(),
+                     "display_on": self.display_on()},
                     **self._slow)
 
     # -- watching ---------------------------------------------------------
@@ -863,6 +873,11 @@ class Agent:
                 "org.sigxcpu.Feedback", "org.freedesktop.DBus.Properties",
                 "PropertiesChanged", None, None, Gio.DBusSignalFlags.NONE,
                 self._on_signal)
+            # the display goes off or on
+            self.session.signal_subscribe(
+                "org.gnome.Mutter.DisplayConfig", "org.freedesktop.DBus.Properties",
+                "PropertiesChanged", "/org/gnome/Mutter/DisplayConfig", None,
+                Gio.DBusSignalFlags.NONE, lambda *a: self.schedule_refresh())
             # the speaker switched at the phone (GNOME Calls): the bar follows
             self.session.signal_subscribe(
                 CALLAUDIO, "org.freedesktop.DBus.Properties", "PropertiesChanged",
@@ -970,10 +985,11 @@ class Agent:
         return out
 
     def _watchdog(self):
-        """The PC pings every 20 s. Nothing for 75 s: it is gone (suspended,
+        """The PC pings every 20 s, rarely while the display is off (it says
+        how often). Nothing for 55 s longer than that: it is gone (suspended,
         out of Wi-Fi) without the connection noticing - give the phone's
         microphone back and end, instead of keeping it muted for minutes."""
-        if time.monotonic() - self.last_rx > 75:
+        if time.monotonic() - self.last_rx > self.ping_every + 55:
             pc_audio_release(self)
             self.loop.quit()
             return False
@@ -1153,6 +1169,10 @@ def phone_kind():
 
 @command("ping")
 def cmd_ping(agent, args):
+    """every: the seconds until the PC's next ping (_watchdog)."""
+    every = args.get("every")
+    if isinstance(every, int):
+        agent.ping_every = min(max(every, 20), 600)
     return "pong"
 
 

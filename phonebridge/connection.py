@@ -33,13 +33,18 @@ TIMEOUTS = {"sms.send": 120, "pim.sources": 90, "contacts.list": 150,
 # a ping this often; no answer in PING_TIMEOUT and the connection is dead
 PING_EVERY = 20
 PING_TIMEOUT = 20
+# while the phone's display is off: every ping wakes the phone from its sleep.
+# One every 20 s, with ssh's own keepalive in between, woke a Volla Phone
+# Plinius 430 times an hour, all night
+PING_EVERY_DARK = 300
 
 
-def ssh_argv(device, command=BOOTSTRAP, low_delay=False, password=False):
+def ssh_argv(device, command=BOOTSTRAP, low_delay=False, password=False, keepalive=True):
     """ssh to the phone. With password=True it may ask for one - and gets it
     from SSH_ASKPASS (secrets.ssh_env), once; else only the key counts.
     An unknown phone is learnt on first contact, a changed host key is
-    still refused."""
+    still refused. keepalive=False: neither ssh nor the kernel asks whether
+    the phone is still there - for a connection with pings of its own."""
     from .hotspot import reach
     device = reach(device)          # in the phone's hotspot: its gateway address
     ssh = shlex.split(os.environ.get("PHONEBRIDGE_SSH", "ssh"))
@@ -47,9 +52,10 @@ def ssh_argv(device, command=BOOTSTRAP, low_delay=False, password=False):
     auth = (["-o", "BatchMode=no", "-o", "NumberOfPasswordPrompts=1",
              "-o", "PreferredAuthentications=publickey,keyboard-interactive,password"]
             if password else ["-o", "BatchMode=yes"])
+    alive = (["-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"] if keepalive
+             else ["-o", "ServerAliveInterval=0", "-o", "TCPKeepAlive=no"])
     return ssh + ["-T"] + auth + [
-        "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=8",
-        "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"] + extra + [
+        "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=8"] + alive + extra + [
         "-p", str(device.get("port") or 22),
         "--", "%s@%s" % (device["user"], device["host"]), command]
 
@@ -97,6 +103,8 @@ class Device(GObject.Object):
         self._retry = 0
         self._retry_source = 0
         self._ping_source = 0
+        self._ping_every = PING_EVERY
+        self._in_call = False
         self._running = False
 
     @property
@@ -167,7 +175,8 @@ class Device(GObject.Object):
                 from .secrets import ssh_env
                 launcher.set_environ([
                     "%s=%s" % kv for kv in ssh_env(self.password).items()])
-            proc = launcher.spawnv(ssh_argv(self.info, password=self.password is not None))
+            proc = launcher.spawnv(ssh_argv(
+                self.info, password=self.password is not None, keepalive=False))
         except GLib.Error as e:
             self._set_state("offline", e.message)
             self._schedule_retry()
@@ -214,8 +223,28 @@ class Device(GObject.Object):
         self._retry = 0
         self.needs_password = False
         self._set_state("online")
+        self._in_call = False
+        self._start_ping()
+        if self._ping_every != PING_EVERY:
+            self._ping()            # a new agent expects the usual pings: say it at once
+
+    def _wanted_ping(self):
+        """Rarely while the phone's display is off - but not during a call: its
+        sound may be at the PC, and a lost PC must give the microphone back."""
+        dark = (self.status or {}).get("display_on") is False and not self._in_call
+        return PING_EVERY_DARK if dark else PING_EVERY
+
+    def _start_ping(self):
         self._stop_ping()
-        self._ping_source = GLib.timeout_add_seconds(PING_EVERY, self._ping)
+        self._ping_every = self._wanted_ping()
+        self._ping_source = GLib.timeout_add_seconds(self._ping_every, self._ping)
+
+    def _adjust_ping(self):
+        """The display went off or on, a call began or ended. A ping right away
+        tells the agent how long it is until the next one."""
+        if self._ping_source and self._wanted_ping() != self._ping_every:
+            self._start_ping()
+            self._ping()
 
     def _ping(self):
         proc = self._proc
@@ -228,7 +257,7 @@ class Device(GObject.Object):
                 self._stderr.append("the phone does not answer")
                 proc.force_exit()               # a dead line: reconnect
 
-        self.request("ping", {}, answered, timeout=PING_TIMEOUT)
+        self.request("ping", {"every": self._ping_every}, answered, timeout=PING_TIMEOUT)
         return True
 
     def _stop_ping(self):
@@ -314,10 +343,13 @@ class Device(GObject.Object):
         if "event" in msg:
             if msg["event"] == "status":
                 self.status = msg["data"]
+                self._adjust_ping()
                 self.emit("changed")
             elif msg["event"] == "sms":
                 self.emit("sms", msg.get("new") or [])
             elif msg["event"] == "calls":
+                self._in_call = bool(msg.get("calls"))
+                self._adjust_ping()
                 self.emit("calls", msg.get("calls") or [])
             elif msg["event"] == "voicebox":
                 self.emit("voicebox")

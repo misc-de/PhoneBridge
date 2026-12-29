@@ -67,6 +67,48 @@ class Connection(unittest.TestCase):
             self.assertTrue(run_loop_until(lambda: not self.dev.online, 10))
         self.assertIn("does not answer", " ".join(self.dev._stderr))
 
+    def test_rare_pings_while_the_display_is_off(self):
+        self.dev.start()
+        self.assertTrue(run_loop_until(lambda: self.dev.online and self.dev.status, 15))
+        self.assertEqual(self.dev._ping_every, connection.PING_EVERY)
+        asked = []
+        real = self.dev.request
+        with mock.patch.object(self.dev, "request",
+                               lambda cmd, args=None, *a, **kw: asked.append((cmd, args)) or real(cmd, args, *a, **kw)):
+            def event(**msg):
+                self.dev._handle(json.dumps(msg))
+                return self.dev._ping_every
+            dark, light = connection.PING_EVERY_DARK, connection.PING_EVERY
+            self.assertEqual(event(event="status", data={"display_on": False}), dark)
+            # the agent hears at once how long the next one takes; no change, no ping
+            self.assertEqual(asked, [("ping", {"every": dark})])
+            self.assertEqual(event(event="status", data={"display_on": False, "x": 1}), dark)
+            self.assertEqual(len(asked), 1)
+            self.assertEqual(event(event="calls", calls=[{"state": "active"}]), light)
+            self.assertEqual(event(event="calls", calls=[]), dark)
+            self.assertEqual(event(event="status", data={"display_on": True}), light)
+            # an agent that does not know the display: as before
+            self.assertEqual(event(event="status", data={"display_on": None}), light)
+        self.assertEqual([a["every"] for _c, a in asked], [dark, light, dark, light])
+        self.assertTrue(self.dev.online)
+
+    def test_a_new_agent_hears_of_the_rare_pings_at_once(self):
+        self.dev.status = {"display_on": False}         # from the connection before
+        with mock.patch.object(self.dev, "_ping") as ping:
+            self.dev._on_hello({}, None)
+        ping.assert_called_once_with()
+        self.dev.status = {"display_on": True}
+        with mock.patch.object(self.dev, "_ping") as ping:
+            self.dev._on_hello({}, None)
+        ping.assert_not_called()
+
+    def test_only_the_agents_connection_goes_without_keepalive(self):
+        info = {"user": "me", "host": "phone"}
+        self.assertIn("ServerAliveInterval=15", connection.ssh_argv(info))
+        quiet = connection.ssh_argv(info, keepalive=False)
+        self.assertIn("ServerAliveInterval=0", quiet)
+        self.assertIn("TCPKeepAlive=no", quiet)
+
     def test_reconnect_ends_a_hanging_connection(self):
         with mock.patch.dict(os.environ, {"FAKE_SSH_HANG": "1"}):
             self.dev.start()
@@ -87,7 +129,7 @@ class Connection(unittest.TestCase):
 
 class Agent(unittest.TestCase):
     def test_watchdog_lets_go_of_the_microphone(self):
-        a = mock.Mock()
+        a = mock.Mock(ping_every=20)
         a.last_rx = time.monotonic() - 100
         with mock.patch.object(agent, "pc_audio_release") as release:
             self.assertFalse(agent.Agent._watchdog(a))
@@ -95,6 +137,23 @@ class Agent(unittest.TestCase):
         a.loop.quit.assert_called_once()
         a.last_rx = time.monotonic()
         self.assertTrue(agent.Agent._watchdog(a))
+
+    def test_watchdog_waits_for_a_pc_that_pings_rarely(self):
+        a = mock.Mock(ping_every=20)
+        self.assertEqual(agent.cmd_ping(a, {"every": 300}), "pong")
+        a.last_rx = time.monotonic() - 320
+        self.assertTrue(agent.Agent._watchdog(a))
+        a.last_rx = time.monotonic() - 360
+        with mock.patch.object(agent, "pc_audio_release"):
+            self.assertFalse(agent.Agent._watchdog(a))
+        for every, kept in ((1, 20), (10 ** 6, 600), ("x", 600), (None, 600)):
+            agent.cmd_ping(a, {"every": every})
+            self.assertEqual(a.ping_every, kept)
+
+    def test_display_on(self):
+        for mode, on in ((0, True), (1, False), (3, False), (-1, None), (None, None)):
+            with mock.patch.object(agent, "get_prop", return_value=mode):
+                self.assertIs(agent.Agent.display_on(mock.Mock()), on)
 
     def test_guarded_keeps_the_timer(self):
         def boom():
