@@ -50,6 +50,8 @@ CSS = """
 row.fresh { box-shadow: inset 4px 0 #3584e4; }
 .call-bar { background: alpha(@accent_bg_color, 0.18); border-radius: 12px;
             padding: 6px 10px; }
+.background-check { background: @accent_bg_color; color: @accent_fg_color;
+                    border-radius: 12px; padding: 4px; }
 """
 
 
@@ -262,6 +264,7 @@ class PhoneBridgeApp(Adw.Application):
         for dev_id, info in wanted.items():
             if dev_id not in self.devices:
                 dev = Device(info)
+                dev.set_ping_dark(self.cfg["ping_dark"])
                 dev.connect("changed", self._on_device_changed)
                 dev.connect("auth-needed", self._on_auth_needed)
                 dev.connect("sms", self._on_sms)
@@ -279,6 +282,13 @@ class PhoneBridgeApp(Adw.Application):
         if self.window is not None:
             self.window.devices_changed()
         self.update_tray()
+
+    def set_ping_dark(self, seconds):
+        """How often the phones are asked while their display is off."""
+        self.cfg["ping_dark"] = seconds
+        config.save(self.cfg)
+        for dev in self.devices.values():
+            dev.set_ping_dark(seconds)
 
     def _start_with_keyring(self, dev):
         """Starts a connection - with the password from the keyring, if one

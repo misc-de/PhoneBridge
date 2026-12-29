@@ -3,12 +3,14 @@
 """PhoneBridge's own settings - what it does on this PC, not the phone's
 settings (those are the Settings page): calls at the PC, the webcam and the
 photo backup for the phone chosen in the window, and for all phones the
-notifications, the clipboard, the start at login, updates and the language.
+notifications, the clipboard, how often a phone with its display off is
+asked, the start at login, updates and the language.
 Main menu → PhoneBridge settings (Ctrl+,)."""
 
 from gi.repository import Adw, GLib, Gtk
 
 from . import config, i18n
+from .connection import PING_CHOICES, PING_EVERY_DARK
 from .i18n import _
 from .settings_spec import phone_model
 
@@ -157,6 +159,24 @@ class PrefsDialog(Adw.PreferencesDialog):
                               _("Both ways, by itself - passwords pass through "
                                 "clipboards")))
         page.add(clip)
+        link = Adw.PreferencesGroup(
+            title=_("Connection"),
+            description=_("PhoneBridge asks the phone regularly whether it is still there. "
+                          "Messages and calls do not wait for that."))
+        self.ping_dark = Adw.ComboRow(
+            title=_("While the phone's display is off"),
+            subtitle=_("Asking less often saves the phone's battery, but a lost "
+                       "connection is noticed later"),
+            model=Gtk.StringList.new([
+                _("Every 20 seconds"), _("Every minute"), _("Every 2 minutes"),
+                _("Every 5 minutes"), _("Every 10 minutes")]))      # PING_CHOICES
+        every = app.cfg["ping_dark"]
+        self.ping_dark.set_selected(PING_CHOICES.index(
+            every if every in PING_CHOICES else PING_EVERY_DARK))
+        self.ping_dark.connect("notify::selected", lambda row, _p: app.set_ping_dark(
+            PING_CHOICES[row.get_selected()]))
+        link.add(self.ping_dark)
+        page.add(link)
         general = Adw.PreferencesGroup(title=_("PhoneBridge"))
         general.add(self._switch("autostart", _("Start at login"),
                                  _("The panel icon, without the window")))

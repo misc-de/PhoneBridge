@@ -20,7 +20,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
-from phonebridge import config, i18n  # noqa: E402
+from phonebridge import config, connection, i18n  # noqa: E402
 
 from .support import ANNA, Home, run_loop_until  # noqa: E402
 
@@ -512,10 +512,10 @@ class Pages(unittest.TestCase):
         self.assertEqual(page.nav.get_visible_page().get_title(), "AI")
         self.assertEqual(page.content.get_title(), "AI")
         # a row with an arrow opens its subpage
-        wake = next(i for g in page.built["p-ai"][1] for i in g.items
+        button = next(i for g in page.built["p-ai"][1] for i in g.items
                     if getattr(i, "nav_page", None))
-        wake.widget.activate()
-        self.assertEqual(page.nav.get_visible_page().get_title(), "Wake Word")
+        button.widget.activate()
+        self.assertEqual(page.nav.get_visible_page().get_title(), "Assistant Button")
         # the FLX1 has GNOME's list: back to the first panel
         self.dev.hello = dict(hello, phone={"kind": "flx1", "model": "FuriLabs FLX1s"})
         page.device_changed()
@@ -524,7 +524,8 @@ class Pages(unittest.TestCase):
         self.assertIs(page.panel_list.get_selected_row(), rows["quick"])
         self.assertEqual(page.side_title.get_subtitle(), "FuriLabs FLX1s")
         page.panel_list.invalidate_headers()
-        self.assertTrue(isinstance(rows["network"].get_header(), Gtk.Separator))
+        self.assertTrue(isinstance(rows["wifi"].get_header(), Gtk.Separator))
+        self.assertIsNone(rows["network"].get_header())
         self.assertTrue(isinstance(rows["display"].get_header(), Gtk.Separator))
         self.assertIsNone(rows["power"].get_header())            # same block as Displays
         self.assertTrue(isinstance(rows["apps"].get_header(), Gtk.Separator))   # the next block
@@ -534,7 +535,8 @@ class Pages(unittest.TestCase):
         page = self.win.settings
         page.values.clear()                     # the phone's answer, not one from before
         page.load(force=True)
-        self.wait(lambda: page.values)
+        self.wait(lambda: "@panels *" in page.values
+                  and "org.gnome.desktop.interface color-scheme" in page.values)
         rows = self.panel_rows()
         # this PC has GNOME's schemas, but no Phosh compositor or FuriOS
         self.assertTrue(rows["appearance"].get_visible())
@@ -738,6 +740,21 @@ class Pages(unittest.TestCase):
                                side_effect=GLib.Error("no portal")):
             autostart.set_active(not was)
         self.assertEqual(autostart.get_active(), was)
+
+        # how often a phone with its display off is asked: kept, and in effect at once
+        self.assertEqual(connection.PING_CHOICES[prefs.ping_dark.get_selected()],
+                         config.DEFAULTS["ping_dark"])
+        self.assertEqual(config.DEFAULTS["ping_dark"], connection.PING_EVERY_DARK)
+        labels = prefs.ping_dark.get_model()
+        self.assertEqual([labels.get_string(i) for i in range(labels.get_n_items())],
+                         ["Every 20 seconds", "Every minute", "Every 2 minutes",
+                          "Every 5 minutes", "Every 10 minutes"])
+        self.assertEqual(connection.PING_CHOICES, (20, 60, 120, 300, 600))
+        with mock.patch.object(self.dev, "set_ping_dark") as told:
+            prefs.ping_dark.set_selected(4)
+        told.assert_called_once_with(600)
+        self.assertEqual(config.load()["ping_dark"], 600)
+        prefs.ping_dark.set_selected(3)
 
         # apps hidden here: listed, and shown again from there
         self.assertFalse(prefs.hidden.get_visible())

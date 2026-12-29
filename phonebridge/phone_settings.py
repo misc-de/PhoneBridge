@@ -8,6 +8,9 @@ Mobile Settings on the FLX1 and other Phosh phones. On top the quick
 switches; the search in the header finds every other GSettings key.
 PhoneBridge's own settings are not here (prefs.py).
 
+What an SSH login may not change on the phone shows, but cannot be switched;
+each panel also opens on the phone itself.
+
 All values are read in one go when the phone is there and the page shows;
 a setting the phone does not have is left out, with its group, its subpage
 and its panel when nothing is left. A change goes to the phone at once."""
@@ -15,10 +18,11 @@ and its panel when nothing is left. A change goes to the phone at once."""
 from gi.repository import Adw, GLib, Gtk, Pango
 
 from . import text
+from .background import BackgroundChooser
 from .i18n import N_, _
-from .quick import QuickSettings
-from .settings_spec import (APP_NOTIFICATION_KEYS, PANELS, key_id, keys_of, layout,
-                            phone_kind, phone_model, schema_names)
+from .quick import QuickSettings, confirm_wifi_off
+from .settings_spec import (APP_NOTIFICATION_KEYS, HUBS, PANELS, key_id, keys_of, layout,
+                            panels_opened, phone_kind, phone_model, schema_names)
 
 
 def _m(label):
@@ -66,6 +70,15 @@ class SettingRow:
             self.scale.set_valign(Gtk.Align.CENTER)
             self.scale.connect("value-changed", self._changed_later)
             self.widget.add_suffix(self.scale)
+        elif kind == "info":
+            self.widget = Adw.ActionRow(title=_m(label))
+            self.label = Gtk.Label(valign=Gtk.Align.CENTER, selectable=True,
+                                   xalign=1, css_classes=["dim-label"])
+            self.widget.add_suffix(self.label)
+        elif kind == "open":
+            self.widget = Adw.ActionRow(title=_m(label), activatable=True)
+            self.widget.add_suffix(Gtk.Image(icon_name="phone-symbolic"))
+            self.widget.connect("activated", lambda *a: page.open_on_phone(key))
         else:
             self.widget = Adw.EntryRow(title=_m(label), show_apply_button=True)
             self.widget.connect("apply", self._changed)
@@ -73,6 +86,12 @@ class SettingRow:
             self.widget.set_subtitle(_m(opts["subtitle"]))
         self.widget.set_visible(False)
         self._source = 0
+        self.online = True
+        self.locked = False         # the phone lets nobody change it from here
+
+    def set_online(self, online):
+        self.online = online
+        self.widget.set_sensitive(online and not self.locked)
 
     def info(self, values):
         """What the phone said about the key, under the first name it has
@@ -91,9 +110,23 @@ class SettingRow:
     def show(self, info, required=True):
         """info: what gsettings.get said about the key (None: not there)."""
         self.widget.set_visible(info is not None and required)
-        if info is None:
+        if info is None or self.kind == "open":
             return
         v = info["value"]
+        if self.kind == "info":
+            shown = (self.extra or {}).get(v, v)
+            shown = _(shown) if shown is not v else str(v)
+            self.label.set_label(shown)
+            # only a long one wraps: a row's label would at every word
+            self.label.set_wrap(len(shown) > 24)
+            self.label.set_width_chars(24 if len(shown) > 24 else -1)
+            return
+        self.locked = info.get("writable") is False
+        locked = _("Can only be changed on the phone itself") if self.locked else None
+        self.widget.set_tooltip_text(locked)
+        if self.kind not in ("spin", "entry"):
+            self.widget.set_subtitle(locked or _m(self.opts.get("subtitle") or ""))
+        self.set_online(self.online)
         if self.kind == "switch":
             if self.opts.get("not_off"):
                 on = v != self.extra[1]
@@ -106,7 +139,8 @@ class SettingRow:
             options = info["range"][1] if info["range"][0] == "enum" else [v]
             if self.opts.get("only"):
                 options = [o for o in options if o in self.extra or o == v]
-            self._set_choices([(o, _(self.extra[o]) if o in self.extra else o)
+            names = info.get("labels") or {}        # the phone's own (sound devices)
+            self._set_choices([(o, _(self.extra[o]) if o in self.extra else names.get(o, o))
                                for o in options])
             if v in self.values:
                 self.widget.set_selected(self.values.index(v))
@@ -174,7 +208,8 @@ class SubPage:
         if opts.get("icon"):
             self.widget.add_prefix(Gtk.Image(icon_name=opts["icon"]))
         self.widget.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-        self.nav_page, self.groups = page.page_of(_(label), groups)
+        self.has = opts.get("has")      # shown for this key, whatever its rows
+        self.nav_page, self.groups = page.page_of(_(label), groups, opts.get("special"))
         self.widget.connect("activated", lambda *a: page.nav.push(self.nav_page))
 
 
@@ -196,7 +231,10 @@ class PhoneSettingsPage(Gtk.Box):
         self.layout = None
         self.notify_apps = []
         self.apps_group = None
+        self.bt_group = None
+        self.more_group = None
         self.sip_group = None
+        self.background = None
 
         self.quick = QuickSettings(app)
         self.panel_list = Gtk.ListBox()
@@ -263,7 +301,8 @@ class PhoneSettingsPage(Gtk.Box):
         self.nav.replace([])
         self.built = {}
         self.rows = []
-        self.apps_group = self.sip_group = None
+        self.apps_group = self.sip_group = self.bt_group = self.more_group = None
+        self.background = None
 
     def _header(self, row, before):
         """A section's name above its first panel, as the phone's list has
@@ -290,7 +329,10 @@ class PhoneSettingsPage(Gtk.Box):
         """A panel shows while the phone has one of its settings - all of
         them until the phone was read."""
         for row in self.panel_rows():
-            row.set_visible(self._loaded_for is None or "special" in row.panel
+            special = row.panel.get("special")
+            row.set_visible(self._loaded_for is None
+                            or special in ("quick", "sip", "notify_apps")
+                            or special == "more" and bool(self.more_panels())
                             or self._has(row.panel.get("groups", ())))
         self.panel_list.invalidate_headers()
         selected = self.panel_list.get_selected_row()
@@ -301,10 +343,11 @@ class PhoneSettingsPage(Gtk.Box):
         for _title, _desc, specs in groups:
             for kind, schema, key, label, extra, opts in specs:
                 if kind == "page":
-                    if self._has(extra):
+                    has = opts.get("has")
+                    if self._has(extra) or has and self.values.get(key_id(*has)):
                         return True
                 elif any(self.values.get(key_id(s, key, opts.get("path")))
-                         for s in schema_names(schema)) and self._required(opts):
+                         for s in schema_names(schema)) and self._required(opts, extra):
                     return True
         return False
 
@@ -334,6 +377,8 @@ class PhoneSettingsPage(Gtk.Box):
         if special == "quick":
             prefs.add(self.quick.groups[0])
             self.quick.groups[0].prefs_page = prefs
+        elif special == "background":
+            self.background = BackgroundChooser(self, prefs)
         groups = []
         for gtitle, desc, rows in specs:
             # titles are markup to libadwaita: "History & clean-up" must be escaped
@@ -346,7 +391,7 @@ class PhoneSettingsPage(Gtk.Box):
                     item = SubPage(self, label, extra, opts)
                 else:
                     item = SettingRow(self, kind, schema, key, label, extra, opts)
-                    item.widget.set_sensitive(self._online())
+                    item.set_online(self._online())
                     self.rows.append(item)
                 group.add(item.widget)
                 group.items.append(item)
@@ -356,9 +401,21 @@ class PhoneSettingsPage(Gtk.Box):
             self._build_sip(prefs)
         elif special == "notify_apps":
             self._build_apps(prefs)
+        elif special == "bluetooth":
+            self._build_bluetooth(prefs)
+        elif special == "more":
+            self.more_group = Adw.PreferencesGroup(description=_(
+                "Pages of the phone's Settings that PhoneBridge does not know yet. They open "
+                "on the phone."))
+            self.more_group.rows_ = []
+            prefs.add(self.more_group)
+            self._show_more()
         view = Adw.ToolbarView(content=prefs)
         view.add_top_bar(_header_bar())
-        return Adw.NavigationPage(title=title, child=view, tag=tag), groups
+        nav_page = Adw.NavigationPage(title=title, child=view, tag=tag)
+        if special == "background":     # read when it is looked at
+            nav_page.connect("showing", lambda *a: self.background.load())
+        return nav_page, groups
 
     def _build_sip(self, prefs):
         self.sip_group = Adw.PreferencesGroup(
@@ -386,6 +443,8 @@ class PhoneSettingsPage(Gtk.Box):
         self.dev = dev
         self._loaded_for = None
         self.values = {}
+        if self.background is not None:
+            self.background.reset()
         self.quick.set_device(dev)
         self.device_changed()
 
@@ -400,37 +459,56 @@ class PhoneSettingsPage(Gtk.Box):
         if not online:
             self._loaded_for = None
         for r in self.rows:
-            r.widget.set_sensitive(online)
+            r.set_online(online)
+        if self.background is not None:
+            self.background.set_online(online)
         if online and self.get_mapped():
             self.load()
 
     def load(self, force=False):
-        """Every setting of the layout from the phone, in one request."""
+        """Every setting of the layout from the phone."""
         dev = self.dev
         if dev is None or not dev.online or (self._loaded_for is dev and not force):
             return
         self._loaded_for = dev
         sections = self.layout
+        waiting, failed = ["gsettings.get", "settings.get"], []
 
         def done(result, error):
             if dev is not self.dev or sections is not self.layout:
                 return
             if error is not None:
+                if not failed:          # both fail alike: one message
+                    self.app.toast(text.error(error))
+                failed.append(error)
                 self._loaded_for = None
-                self.app.toast(text.error(error))
                 return
             self.values.update(result)
-            self._show_panels()
+            waiting.pop()
+            if not waiting:             # no panel goes before all is known
+                self._show_panels()
+                self._show_more()
             for _page, groups in self.built.values():
                 self._refresh(groups)
 
-        dev.request("gsettings.get", {"keys": keys_of(sections)}, done)
+        keys = keys_of(sections)
+        dev.request("gsettings.get", {"keys": [k for k in keys if k[0][0] != "@"]}, done)
+        # the rest takes the phone longer: the panels are there meanwhile
+        dev.request("settings.get", {"keys": [k for k in keys if k[0][0] == "@"]
+                                     + [["@panels", "*"]]}, done)
+        if self.bt_group is not None:
+            self.load_bluetooth()
         if self.sip_group is not None:
             self.load_sip()
+        if self.background is not None and self.background.data is not None:
+            self.background.load()      # looked at before: as it is now
         if self.apps_group is not None:
             self.load_apps()
 
-    def _required(self, opts):
+    def _required(self, opts, value=None):
+        among = opts.get("among")
+        if among and value not in ((self.values.get(key_id(*among)) or {}).get("value") or ()):
+            return False
         req = opts.get("requires")
         if not req:
             return True
@@ -447,11 +525,12 @@ class PhoneSettingsPage(Gtk.Box):
                 any_row = False
                 for item in group.items:
                     if isinstance(item, SubPage):
-                        visible = self._refresh(item.groups)
+                        visible = self._refresh(item.groups) or bool(
+                            item.has and self.values.get(key_id(*item.has)))
                         self.updating = True
                         item.widget.set_visible(visible)
                     else:
-                        item.show(item.info(self.values), self._required(item.opts))
+                        item.show(item.info(self.values), self._required(item.opts, item.extra))
                         visible = item.widget.get_visible()
                     any_row = any_row or visible
                 group.set_visible(any_row)
@@ -468,6 +547,22 @@ class PhoneSettingsPage(Gtk.Box):
                 "value": row.value(self.values.get(row.id))}
         if row.path:
             args["path"] = row.path
+        if row.id == "@wifi enabled" and not args["value"]:
+            confirm_wifi_off(self, lambda: self._send_value(row, args),
+                             lambda: self._show_row(row))
+        else:
+            self._send_value(row, args)
+
+    def _show_row(self, row):
+        """The row as the phone has it."""
+        self.updating = True
+        try:
+            row.show(self.values.get(row.id), self._required(row.opts, row.extra))
+        finally:
+            self.updating = False
+
+    def _send_value(self, row, args):
+        dev = self.dev
 
         def done(result, error):
             if dev is not self.dev:
@@ -476,13 +571,85 @@ class PhoneSettingsPage(Gtk.Box):
                 self.app.toast(text.error(error))
             elif result is not None:
                 self.values[row.id] = result
-            self.updating = True
-            try:
-                row.show(self.values.get(row.id), self._required(row.opts))
-            finally:
-                self.updating = False
+            self._show_row(row)
+            for other in self.rows:             # USB has several rows for one list
+                if other.id == row.id and other is not row:
+                    self._show_row(other)
 
-        dev.request("gsettings.set", args, done)
+        dev.request("settings.set" if row.schema[0] == "@" else "gsettings.set", args, done)
+
+    # -- on the phone itself ---------------------------------------------------------------
+    def open_on_phone(self, panel):
+        dev = self.dev
+        if dev is None or not dev.online:
+            return
+        dev.request("settings.open", {"panel": panel}, lambda r, e: self.app.toast(
+            _("Opened on %s - unlock it if it is locked") % dev.name if e is None
+            else text.error(e)))
+
+    def more_panels(self):
+        """The phone's panels no row here leads to."""
+        found = (self.values.get(key_id("@panels", "*")) or {}).get("value") or []
+        known = panels_opened(self.layout) | HUBS
+        return [p for p in found if p["id"] not in known]
+
+    def _show_more(self):
+        if self.more_group is None:
+            return
+        for row in self.more_group.rows_:
+            self.more_group.remove(row)
+        self.more_group.rows_ = []
+        for panel in self.more_panels():
+            row = Adw.ActionRow(title=GLib.markup_escape_text(panel["title"]), activatable=True)
+            row.add_suffix(Gtk.Image(icon_name="phone-symbolic"))
+            row.connect("activated", lambda r, pid=panel["id"]: self.open_on_phone(pid))
+            self.more_group.add(row)
+            self.more_group.rows_.append(row)
+
+    # -- Bluetooth devices -----------------------------------------------------------------
+    def _build_bluetooth(self, prefs):
+        self.bt_group = Adw.PreferencesGroup(title=_("Devices"))
+        self.bt_group.rows_ = []
+        self.bt_group.set_visible(False)
+        prefs.add(self.bt_group)
+        self.load_bluetooth()
+
+    def load_bluetooth(self):
+        dev = self.dev
+        if dev is not None and dev.online:
+            dev.request("bluetooth.devices", {}, lambda r, e: self._got_bluetooth(dev, r, e))
+
+    def _got_bluetooth(self, dev, result, error):
+        if dev is not self.dev or error is not None or self.bt_group is None:
+            return
+        for row in self.bt_group.rows_:
+            self.bt_group.remove(row)
+        self.bt_group.rows_ = []
+        for d in result:
+            row = Adw.SwitchRow(title=GLib.markup_escape_text(d["name"]), active=d["connected"])
+            row.set_subtitle(_("Connected, battery %d %%") % d["battery"]
+                             if d["connected"] and d.get("battery") is not None
+                             else _("Connected") if d["connected"] else _("Not connected"))
+            row.connect("notify::active", self._on_bluetooth, d)
+            self.bt_group.add(row)
+            self.bt_group.rows_.append(row)
+        self.bt_group.set_visible(bool(result))
+
+    def _on_bluetooth(self, row, _pspec, d):
+        dev = self.dev
+        if dev is None or row.get_active() == d["connected"]:
+            return
+        row.set_sensitive(False)                # takes some seconds
+        row.set_subtitle(_("Connecting …") if row.get_active() else _("Disconnecting …"))
+
+        def done(result, error):
+            if error is not None:
+                self.app.toast(text.error(error))
+                self.load_bluetooth()
+            else:
+                self._got_bluetooth(dev, result, None)
+
+        dev.request("bluetooth.connect", {"path": d["path"], "on": row.get_active()}, done)
 
     # -- notifications per app --------------------------------------------------------
     def load_apps(self):

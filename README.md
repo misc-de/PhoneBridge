@@ -21,8 +21,8 @@ light and dark joined by `tools/screenshot-diagonal.py`).</sub>
 Made for Phosh phones, and explicitly for two of them: the **FuriLabs FLX1 / FLX1s**
 running FuriOS and the **Volla Phone Plinius** running Arch Linux ARM with Phosh. PhoneBridge
 tells which one it reaches and shows that phone's own settings - FuriOS' gestures on the
-FLX1; the assistant, wake word, assistant button, home screen, keyboard look and speech
-output on the Plinius. Other Phosh phones with the same stack (ofono, chatty, GNOME Calls,
+FLX1; the assistant, assistant button, home screen, keyboard look and speech output on the
+Plinius and the other phones with PocketArch. Other Phosh phones with the same stack (ofono, chatty, GNOME Calls,
 evolution-data-server) may work, but are not tested; they get the settings of GNOME, Phosh
 and the apps. Calls at the PC need the FLX1's call audio. On the PC it runs on any desktop
 and adapts to it (see [Desktops](#desktops)).
@@ -65,17 +65,24 @@ and adapts to it (see [Desktops](#desktops)).
 - **Settings** - the phone's settings, laid out like the phone's own settings app and below
   its model's name: quick switches (mobile data, Wi-Fi, volume, ring and power profile, find
   the phone), then the panels of its GNOME Settings with their sections, icons, groups and
-  subpages. On the Plinius that is its own list - Connections, Phone, Apps, Security, System:
-  display and home screen, keyboard and assistant button, AI with wake word and access to
-  data, speech output, lock and unlock and more; on the FLX1 and other Phosh phones GNOME's -
-  displays with FuriOS' gestures, power, appearance, apps (GNOME Calls with its SIP accounts,
-  Chatty, contacts, calendar), notifications per app, privacy and security. Below them the
-  panels of Phosh Mobile Settings. A panel the phone has nothing of stays hidden; a search
-  over every GSettings key sits above the list.
+  subpages: Wi-Fi, mobile network per SIM card, Bluetooth with its devices, sound,
+  appearance and all the others. The background is chosen from tiles - pictures, and on
+  PocketArch 360° photos and videos - or sent from this PC. On a phone with PocketArch (Volla Phone Plinius, Motorola
+  Edge 50 Ultra, Edge 50 Neo) that is its own list - Connections, Phone, Apps, Security,
+  System - with what PocketArch adds: home screen, wake gestures, DNS filter, USB, AI and its
+  access to data, speech output, health, lock and unlock and more; on the FLX1 and other
+  Phosh phones GNOME's - displays with FuriOS' gestures, power, appearance, apps (GNOME Calls
+  with its SIP accounts, Chatty, contacts, calendar), notifications per app, privacy and
+  security. Below them the panels of Phosh Mobile Settings. What needs the phone itself (a
+  PIN, a fingerprint, pairing, choosing a Wi-Fi network) has the row *Open on the Phone*,
+  which opens that panel there; a switch the phone does not let anyone change over SSH shows
+  its state and says so. A panel the phone has nothing of stays hidden; a search over every
+  GSettings key sits above the list.
 - **PhoneBridge settings** - what PhoneBridge itself does, apart from the phone's settings
   (*Menu → PhoneBridge settings …*, Ctrl+,): calls at the PC, the webcam and the photo
-  backup for the phone chosen; notifications, the clipboard, the start at login, updates
-  and the language for all.
+  backup for the phone chosen; notifications, the clipboard, how often a phone with its
+  display off is asked whether it is still there (every 20 seconds to 10 minutes; less often
+  saves its battery), the start at login, updates and the language for all.
 - **Phone links** - `tel:`, `callto:` and `sms:` links anywhere on the desktop (browser, mail)
   open in PhoneBridge: the number in the dial pad, one click to call; the conversation with
   the link's text.
@@ -144,7 +151,7 @@ apps use:
 | Lines | SIM cards by ICCID (ofono), SIP accounts of GNOME Calls |
 | Voice messages | [VoiceBox](https://github.com/misc-de/VoiceBox), when it is installed |
 | Wi-Fi, volume, ring profile, power profile | NetworkManager, WirePlumber, feedbackd, power-profiles |
-| Settings | GSettings |
+| Settings | GSettings; the phone's services over D-Bus (ofono, BlueZ, NFC, PocketArch's own), PipeWire's devices and volumes; its Settings app to open a panel there |
 | Music | MPRIS players on the session bus; on the PC: the players' streams (`target.object`) into a pw-record sink → raw 48 kHz stereo over SSH → pw-play |
 | Clipboard | wl-copy / wl-paste (the compositor's data-control) |
 | Screenshot | grim (wlr-screencopy), else Phosh's screenshot service |

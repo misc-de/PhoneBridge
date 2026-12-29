@@ -19,7 +19,7 @@ phone. Thank you to everyone behind these projects.
 | [TigerVNC](https://tigervnc.org) with [FLTK](https://www.fltk.org) | the viewer for the Volla Phone Plinius' own desktop over VNC (bundled in the Flatpak, see [NOTICE](NOTICE)) | GPL-2.0+ / LGPL-2.0 with exceptions |
 | [v4l2loopback](https://github.com/umlaeute/v4l2loopback) | the virtual webcam | GPL-2.0 |
 | [NetworkManager](https://networkmanager.dev) | joining the phone's hotspot | GPL-2.0+ / LGPL-2.1+ |
-| [Adwaita icon theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme) | the icons of the settings panels; three of the Plinius' own (AI, NFC, speech) come with PhoneBridge | LGPL-3.0 / CC-BY-SA-3.0 |
+| [Adwaita icon theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme) | the icons of the settings panels; six of the Plinius' own (AI, Android, health, NFC, speech, vibration) come with PhoneBridge | LGPL-3.0 / CC-BY-SA-3.0 |
 
 ## On the phone
 

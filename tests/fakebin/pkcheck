@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for polkit: allows everything, unless the test says otherwise.
+exit "${FAKE_PKCHECK:-0}"

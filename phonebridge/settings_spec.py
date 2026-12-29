@@ -4,13 +4,18 @@
 page looks like the phone: the Volla Phone Plinius has GNOME Settings with
 its own panels and sections (PLINIUS), the FLX1 and other Phosh phones
 GNOME Settings as GNOME ships it (GNOME). Both have Phosh Mobile Settings
-besides, its panels follow under a heading of their own. Only what is a
-GSettings key is here - Wi-Fi, Bluetooth, accounts and the like are not.
+besides, its panels follow under a heading of their own. Every panel of the
+phone's Settings app is here. Most rows are GSettings keys; a schema
+"@object" is a setting the agent reads and sets otherwise (D-Bus services,
+SIM cards, sound devices ...: agent.read_settings). What cannot be set from
+the PC has a row that opens the panel on the phone, and panels this file
+does not know yet are listed under "More on the Phone".
 Each label is the phone's own wording. PhoneBridge's own settings (calls at
 the PC, webcam, photo backup ...) are in its preferences (prefs.py).
 
 A panel: {"id", "title", "icon", "groups"} and maybe "special" (a part
-that is not a row: "quick", "notify_apps", "sip"). Groups:
+that is not a row: "quick", "notify_apps", "sip", "bluetooth", "more").
+Groups:
 ((title, description, rows), ...). A row: (kind, schema, key, label,
 extra, options)
   switch  extra None for a boolean, or (value when on, value when off);
@@ -24,9 +29,13 @@ extra, options)
   flag    extra: one value of a string list (flags or a plain list) - the
           switch adds or removes it
   entry   a text
+  info    what the phone says, not to be changed; extra {value: label} or None
+  open    opens a panel of the Settings app on the phone: schema "@panels",
+          key the panel's id
   page    a row with an arrow to a subpage: schema and key None, extra its
           groups; options "subtitle"
-options "subtitle", "requires" (schema, key) that must be true for the row
+options "subtitle", "among" (schema, key) a list a flag's value must be in,
+"requires" (schema, key) that must be true for the row
 to show - e.g. a FuriOS feature the hardware has - and "path" for a
 relocatable schema. A key the phone does not have hides its row, a group
 or subpage without rows goes with it, and so does a panel."""
@@ -82,6 +91,19 @@ def entry(schema, key, label, **opts):
 
 def page(label, groups, **opts):
     return ("page", None, None, label, groups, opts)
+
+
+def info(schema, key, label, values=None, **opts):
+    return ("info", schema, key, label, values, opts)
+
+
+def opens(panel, label, **opts):
+    return ("open", "@panels", panel, label, None, opts)
+
+
+def on_phone(panel, what):
+    """The last group of a panel: the rest of it, on the phone itself."""
+    return (None, None, (opens(panel, N_("Open on the Phone"), subtitle=what),))
 
 
 # -- values ---------------------------------------------------------------------
@@ -235,6 +257,7 @@ CAMERAS = page(N_("Cameras"), (
 ))
 DATE_TIME = page(N_("Date & Time"), (
     (None, None, (
+        info("@system", "timezone", N_("Time Zone")),
         sw("org.gnome.desktop.datetime", "automatic-timezone", N_("Automatic Time Zone"),
            subtitle=N_("Requires location services enabled and internet access")),
         enum("org.gnome.desktop.interface", "clock-format", N_("Time Format"),
@@ -309,6 +332,7 @@ ACCESSIBILITY = (
             )),
         )),
     )),
+    on_phone("universal-access", None),
 )
 # apps' own settings: rows to them on the Apps panel, as GNOME Settings
 # lists the apps there
@@ -383,10 +407,176 @@ APPLICATIONS = (
     (N_("App Settings"), None, APPS),
 )
 
+# -- what is no GSettings key -------------------------------------------------------
+WIFI = (
+    (None, None, (
+        sw("@wifi", "enabled", N_("Wi-Fi")),
+        info("@wifi", "network", N_("Connected to")),
+        info("@wifi", "signal", N_("Signal")),
+    )),
+    on_phone("wifi", N_("Choose and forget networks, hidden networks, hotspot")),
+)
+TECHNOLOGIES = {"gsm": "2G", "edge": "2G", "umts": "3G", "hspa": "3G", "lte": "4G (LTE)",
+                "nr": "5G"}
+NETWORK_MODES = {"gsm": N_("Only 2G"), "umts": "3G, 2G", "lte": "4G, 3G, 2G",
+                 "nr": "5G, 4G, 3G, 2G"}
+REGISTRATION = {"registered": N_("Registered"), "roaming": N_("Roaming"),
+                "searching": N_("Searching …"), "denied": N_("Refused by the network"),
+                "unregistered": N_("Not registered"), "unknown": N_("Unknown")}
+
+
+def _sim(schema, title):
+    return (title, None, (
+        info(schema, "network", N_("Network")),
+        info(schema, "status", N_("Status"), REGISTRATION),
+        info(schema, "technology", N_("Technology"), TECHNOLOGIES),
+        info(schema, "strength", N_("Signal")),
+        enum(schema, "TechnologyPreference", N_("Network Mode"), NETWORK_MODES),
+        sw(schema, "RoamingAllowed", N_("Data Roaming"),
+           subtitle=N_("Use mobile data when roaming")),
+    ))
+
+
+MOBILE = (
+    (None, None, (sw("@mobile", "data", N_("Mobile Data")),)),
+    _sim("@sim1", N_("SIM 1")),
+    _sim("@sim2", N_("SIM 2")),
+    on_phone("wwan", N_("Choose the network, access points, SIM lock, eSIM, MMS, data limit")),
+)
+BLUETOOTH = (
+    (None, None, (sw("@bluetooth", "enabled", N_("Bluetooth")),)),
+    (N_("Share Audio"), None, (
+        enum("org.plinius.auracast", "quality", N_("Quality"), {
+            "standard": N_("Standard"), "high": N_("High")}),
+        sw("org.plinius.auracast", "public", N_("Without a Password"),
+           subtitle=N_("Anyone in range can listen")),
+    )),
+    on_phone("bluetooth", N_("Pair and remove devices, which of them may read the contacts")),
+)
+SOUND = (
+    (N_("Output"), None, (
+        enum("@sound", "output", N_("Output Device"), {}),
+        sw("org.gnome.desktop.sound", "allow-volume-above-100-percent", N_("Overamplification"),
+           subtitle=N_("Allow volume to exceed 100%, with reduced sound quality")),
+    )),
+    (N_("Input"), None, (
+        enum("@sound", "input", N_("Input Device"), {}),
+        scale("@sound", "input-volume", N_("Input Volume"), 0, 1),
+    )),
+    (N_("Volume Levels"), None, (
+        scale("@sound", "role-multimedia", N_("Media"), 0, 1),
+        scale("@sound", "role-ringtone", N_("Ringtones"), 0, 1),
+        scale("@sound", "role-phone", N_("Calls"), 0, 1),
+        scale("@sound", "role-notification", N_("Notifications"), 0, 1),
+        scale("@sound", "role-alarm", N_("Alarm Clock"), 0, 1),
+        scale("@sound", "role-alert", N_("Alerts"), 0, 1),
+    )),
+    on_phone("sound", N_("Balance, testing the speakers, alert sound")),
+)
+MOUSE = (
+    (N_("Mouse"), None, (
+        sw("org.gnome.desktop.peripherals.mouse", "left-handed", N_("Left-Handed")),
+        scale("org.gnome.desktop.peripherals.mouse", "speed", N_("Pointer Speed"), -1, 1),
+        sw("org.gnome.desktop.peripherals.mouse", "natural-scroll", N_("Natural Scrolling")),
+    )),
+    (N_("Touchpad"), None, (
+        sw("org.gnome.desktop.peripherals.touchpad", "tap-to-click", N_("Tap to Click")),
+        scale("org.gnome.desktop.peripherals.touchpad", "speed", N_("Touchpad Speed"), -1, 1),
+        sw("org.gnome.desktop.peripherals.touchpad", "natural-scroll",
+           N_("Natural Scrolling")),
+        sw("org.gnome.desktop.peripherals.touchpad", "disable-while-typing",
+           N_("Disable Touchpad While Typing")),
+    )),
+    on_phone("mouse", N_("Try the mouse and touchpad settings")),
+)
+ABOUT = page(N_("About"), (
+    (None, None, (
+        info("@system", "name", N_("Device Name")),
+        info("@system", "model", N_("Model")),
+        info("@system", "memory", N_("Memory")),
+        info("@system", "storage", N_("Storage")),
+        info("@system", "os", N_("Operating System")),
+        info("@system", "kernel", N_("Kernel")),
+    )),
+))
+REGION = page(N_("Region & Language"), (
+    (None, None, (
+        info("@system", "language", N_("Language")),
+        info("@system", "formats", N_("Formats")),
+    )),
+))
+
 # -- GNOME Settings on the Volla Phone Plinius ---------------------------------------
 P = {}
 P["p-network"] = {"title": N_("Network & VPN"), "icon": "preferences-system-network-symbolic",
-                  "groups": ((N_("Proxy"), None, (PROXY,)),)}
+                  "groups": (
+    (None, None, (
+        page(N_("DNS Filter"), (
+            (None, None, (sw("@dnsfilter", "Enabled", N_("DNS Filter")),)),
+            (N_("What Is Filtered"), None, (
+                sw("@dnsfilter", "SharedClients", N_("Hotspot and USB Devices"),
+                   subtitle=N_("Devices that use the phone's hotspot or its USB connection")),
+                sw("@dnsfilter", "RedirectDns", N_("Apps with a Fixed DNS Server"),
+                   subtitle=N_("Questions to another server (like 8.8.8.8) are answered by "
+                               "the filter")),
+                sw("@dnsfilter", "BlockEncryptedDns", N_("Refuse DNS over TLS"),
+                   subtitle=N_("Apps and devices then use plain DNS, which the filter sees")),
+            )),
+            (N_("Filter Lists"), None, (
+                choice("@dnsfilter", "UpdateInterval", N_("Update"), (
+                    (0, N_("Never")), (6, N_("Every 6 hours")), (12, N_("Every 12 hours")),
+                    (24, N_("Every day")), (72, N_("Every 3 days")), (168, N_("Every week")))),
+                sw("@dnsfilter", "UpdateOnMobileData", N_("Also over Mobile Data")),
+            )),
+            (N_("Query Log"), None, (
+                sw("@dnsfilter", "KeepLog", N_("Keep after Restart")),
+            )),
+        )),
+        PROXY,
+    )),
+    on_phone("network", N_("VPN, wired connections, the DNS filter's lists, rules and log")),
+)}
+P["p-devices"] = {"title": N_("Connected Devices"), "icon": "computer-symbolic", "groups": (
+    (None, None, (
+        page(N_("USB"), (
+            (None, None, (
+                sw("@usb", "Enabled", N_("USB"),
+                   subtitle=N_("Computers and devices plugged into the phone can use USB")),
+            )),
+            (N_("Use USB For"), N_("Sharing only while a computer is connected and the phone is "
+                                   "unlocked. Unplugging ends it, so nothing is shared with the "
+                                   "next computer by itself."), (
+                flag("@usb", "Functions", N_("File Sharing"), "mtp",
+                     among=("@usb", "AvailableFunctions"),
+                     subtitle=N_("The computer sees the files of your home folder (MTP)")),
+                flag("@usb", "Functions", N_("Network"), "ncm",
+                     among=("@usb", "AvailableFunctions"),
+                     subtitle=N_("A network between the phone and the computer (NCM)")),
+                flag("@usb", "Functions", N_("Internet for the Computer"), "gateway",
+                     among=("@usb", "AvailableFunctions"),
+                     subtitle=N_("The computer goes online through the phone, includes "
+                                 "Network")),
+                flag("@usb", "Functions", N_("Webcam"), "webcam",
+                     among=("@usb", "AvailableFunctions"),
+                     subtitle=N_("The computer gets a picture of the phone's camera")),
+            )),
+            (N_("When Plugging In"), None, (
+                sw("@usb", "NetworkOnConnect", N_("Network Right Away"),
+                   subtitle=N_("Network with every computer, also while the phone is locked. "
+                               "Meant for development.")),
+                sw("@usb", "SupplyPowerOnConnect", N_("Power the Connected Device")),
+            )),
+        )),
+        page(N_("Mouse & Touchpad"), MOUSE),
+    )),
+    (N_("On the Phone"), None, (
+        opens("usb", N_("USB")),
+        opens("streaming", N_("Streaming"),
+              subtitle=N_("TVs and speakers, picture and sound of the mirrored screen")),
+        opens("printers", N_("Printers")),
+        opens("wacom", N_("Graphics Tablet")),
+    )),
+)}
 P["p-remote"] = {"title": N_("Remote Access"),
                  "icon": "preferences-desktop-remote-desktop-symbolic", "groups": (
     (None, None, (
@@ -406,9 +596,13 @@ P["p-remote"] = {"title": N_("Remote Access"),
             )),
         ), subtitle=N_("Share files with other devices on the current network")),
     )),
+    on_phone("desktop-vnc", N_("Switch on Desktop over VNC, File Sharing and Secure Shell")),
 )}
 P["p-nfc"] = {"title": N_("NFC"), "icon": "plinius-nfc-symbolic", "groups": (
     (None, None, (
+        sw("@nfc", "enabled", N_("NFC"),
+           subtitle=N_("Reads NFC tags and talks to cards and terminals held to the back of "
+                       "the phone. It only looks for them while the screen is on.")),
         page(N_("Contact Card"), (
             (N_("Shared Details"), N_("The name always goes out. Anyone who reads the card "
                                       "gets these details."), (
@@ -430,12 +624,18 @@ P["p-nfc"] = {"title": N_("NFC"), "icon": "plinius-nfc-symbolic", "groups": (
             )),
         )),
     )),
+    on_phone("nfc", N_("Choose the contact of the contact card")),
 )}
+P["p-sharing"] = {"title": N_("Sharing"), "icon": "preferences-system-sharing-symbolic",
+                  "groups": (on_phone("sharing", N_("Media Sharing")),)}
 P["p-display"] = {"title": N_("Display"), "icon": "preferences-desktop-display-symbolic",
                   "groups": (
     (None, None, (
         sw("org.gnome.settings-daemon.peripherals.touchscreen", "orientation-lock",
            N_("Auto Rotate"), invert=True),
+        choice("@sensors", "OrientationSettleTime", N_("Rotation Speed"),
+               ((250, N_("Fast")), (500, N_("Normal")), (1000, N_("Slow"))),
+               subtitle=N_("How long the phone must be held turned before the screen follows")),
         enum("org.plinius.display", "notch", N_("Notch"), {
             "auto": N_("Automatic"), "none": N_("None"), "left": N_("Left"),
             "center": N_("Center"), "right": N_("Right")},
@@ -454,6 +654,41 @@ P["p-display"] = {"title": N_("Display"), "icon": "preferences-desktop-display-s
            subtitle=N_("Time and notifications on the dark screen at low power, not "
                        "during calls")),
     )),
+    (N_("Wake Up"), N_("The screen also comes on without the power button. Not while the phone "
+                       "is in a pocket."), (
+        sw("@wake", "DoubleTap", N_("Double Tap"), requires=("@wake", "HasDoubleTap"),
+           subtitle=N_("Tap the dark screen twice")),
+        sw("@wake", "Tilt", N_("Tilt"), requires=("@wake", "HasTilt"),
+           subtitle=N_("Pick the phone up from lying flat")),
+        sw("@wake", "PickUpBrighten", N_("Brighten When Picked Up"),
+           requires=("@wake", "HasTilt"),
+           subtitle=N_("A dimmed screen gets bright again, the always-on display ends, a dark "
+                       "one stays off")),
+    )),
+    (N_("Touch Screen"), None, (
+        sw("@wake", "GloveMode", N_("Higher Sensitivity"), requires=("@wake", "HasGloveMode"),
+           subtitle=N_("For gloves and screen protectors")),
+        sw("org.plinius.assistant-button", "cover", N_("Flip Cover"),
+           subtitle=N_("Closing the cover turns the screen off, opening it turns the screen "
+                       "on")),
+    )),
+    (N_("External Display"), None, (
+        enum("org.plinius.desktop", "monitor-mode", N_("What the Monitor Shows"), {
+            "desktop": N_("A Desktop of Its Own"), "mirror": N_("The Phone's Screen")}),
+    )),
+    on_phone("display", N_("Brightness, scale, refresh rate, desktop and resolution of an "
+                           "external display")),
+)}
+P["p-sound"] = {"title": N_("Sound"), "icon": "audio-volume-high-symbolic", "groups": SOUND}
+P["p-feedback"] = {"title": N_("Sounds and Vibration"), "icon": "plinius-vibration-symbolic",
+                   "groups": (
+    (None, None, (
+        enum("org.sigxcpu.feedbackd", "profile", N_("Ring profile"), {
+            "full": N_("Sound and vibration"), "quiet": N_("Vibration only"),
+            "silent": N_("Silent")}),
+    )),
+    on_phone("feedback", N_("Ringtone, sound and vibration of calls, messages, email and "
+                            "alarms, sounds of your own")),
 )}
 P["p-appearance"] = {"title": N_("Appearance"), "icon": "preferences-desktop-appearance-symbolic",
                      "groups": (
@@ -468,15 +703,19 @@ P["p-appearance"] = {"title": N_("Appearance"), "icon": "preferences-desktop-app
                 enum("org.plinius.ambient", "density", N_("Amount"), {
                     "low": N_("Low"), "medium": N_("Medium"), "high": N_("High")}),
             )),
-        )),
+        ), special="background", has=("org.gnome.desktop.background", "picture-uri")),
     )),
     (N_("App Overview"), None, (
-        sw("org.plinius.display", "app-grid-app-names", N_("App Names")),
+        sw("org.plinius.display", "app-grid-app-names", N_("App Names"),
+           subtitle=N_("Names under the app icons")),
         sw("org.plinius.display", "app-grid-folder-dock", N_("Folders at the Bottom")),
         sw("org.plinius.display", "overview-running-apps", N_("Open Apps at the Bottom"),
            ("bottom", "top")),
+        sw("org.plinius.display", "overview-shake", N_("Wobble When Shaken"),
+           subtitle=N_("App icons, folders and open apps swing when the phone is shaken")),
         flag("mobi.phosh.shell", "app-filter-mode", N_("Mobile Apps Button"), "adaptive"),
     )),
+    on_phone("background", N_("An accent color of your own")),
 )}
 P["p-speech"] = {"title": N_("Speech Output"), "icon": "plinius-speech-symbolic", "groups": (
     (N_("Speech Rate"), N_("The voice and the speech rate apply to everything the phone "
@@ -488,6 +727,7 @@ P["p-speech"] = {"title": N_("Speech Output"), "icon": "plinius-speech-symbolic"
            subtitle=N_("In a Bluetooth headset or headphones, the phone says who is calling "
                        "after the first ring")),
     )),
+    on_phone("speech", N_("Choose, download and hear the voices")),
 )}
 P["p-battery"] = {"title": N_("Battery"), "icon": "battery-symbolic", "groups": (
     (N_("General"), None, (
@@ -499,11 +739,35 @@ P["p-battery"] = {"title": N_("Battery"), "icon": "battery-symbolic", "groups": 
            N_("Automatic Power Saver"),
            subtitle=N_("Turn on power saver mode when battery power is low")),
     )),
+    (N_("While Saving Power"), N_("Applies as long as the power saver is on. Afterwards "
+                                  "everything is as before."), (
+        sw("org.pocketarch.power-saver", "always-on-display-off",
+           N_("Turn Off Always-On Display"), subtitle=N_("The screen goes fully dark instead")),
+        sw("org.pocketarch.power-saver", "live-background-off",
+           N_("Turn Off Animated Background"),
+           subtitle=N_("No effects, videos or 360° photos, only the background picture")),
+        sw("org.pocketarch.power-saver", "low-refresh-rate", N_("Limit Refresh Rate to 60 Hz"),
+           subtitle=N_("Movements look less smooth")),
+        sw("org.pocketarch.power-saver", "no-5g", N_("LTE Instead of 5G"),
+           subtitle=N_("Mobile data drops out briefly when switching")),
+    )),
+    (N_("Charging"), None, (
+        sw("@charge", "Limit", N_("Limit Charging"), requires=("@charge", "HasLimit"),
+           subtitle=N_("Stops before the battery is full, so it lasts longer")),
+        sw("@charge", "FastCharge", N_("Fast Charging"), requires=("@charge", "HasFastCharge"),
+           subtitle=N_("Charges faster with a suitable charger. The battery gets warmer.")),
+        sw("@charge", "ReverseCharge", N_("Battery Share"),
+           requires=("@charge", "HasReverseCharge"),
+           subtitle=N_("Charges earbuds or a watch on the back of the phone")),
+    )),
+    on_phone("power", N_("Battery usage and condition, charging")),
 )}
 P["p-keyboard"] = {"title": N_("Keyboard & Buttons"),
                    "icon": "preferences-desktop-keyboard-symbolic", "groups": (
     (N_("On-Screen Keyboard"), None, (
         sw("org.plinius.dictate", "enabled", N_("Microphone Key")),
+        sw("org.plinius.dictate", "apply-corrections", N_("Apply Spoken Corrections"),
+           subtitle=N_("“Two cucumbers, no, two peppers” becomes “two peppers”")),
         enum("org.plinius.keyboard", "style", N_("Style"), {
             "glass": N_("Glass"), "original": N_("Original")}),
         sw("org.plinius.keyboard", "word-suggestions", N_("Word Suggestions"),
@@ -514,6 +778,15 @@ P["p-keyboard"] = {"title": N_("Keyboard & Buttons"),
         sw("org.gnome.desktop.input-sources", "per-window",
            N_("Switch input sources individually for each window")),
     )),
+    on_phone("keyboard", N_("Input sources, shortcuts, speech model, learned words")),
+)}
+P["p-apps"] = {"title": N_("Apps"), "icon": "preferences-desktop-apps-symbolic",
+               "groups": APPLICATIONS + (
+    on_phone("applications", N_("Find, install and remove apps, web apps, what each app may "
+                                "do")),), "special": "sip"}
+P["p-android"] = {"title": N_("Android"), "icon": "plinius-android-symbolic", "groups": (
+    on_phone("android", N_("Set up Android, app stores, Google services, storage")),)}
+P["p-ai"] = {"title": N_("AI"), "icon": "plinius-ai-symbolic", "groups": (
     (None, None, (
         page(N_("Assistant Button"), (
             (None, N_("“Custom” runs a program or script of your choice."), (
@@ -531,23 +804,6 @@ P["p-keyboard"] = {"title": N_("Keyboard & Buttons"),
                       N_("Command or Script Path (Long Press)")),
             )),
         ), subtitle=N_("Choose what the assistant button does")),
-    )),
-)}
-P["p-apps"] = {"title": N_("Apps"), "icon": "preferences-desktop-apps-symbolic",
-               "groups": APPLICATIONS, "special": "sip"}
-P["p-ai"] = {"title": N_("AI"), "icon": "plinius-ai-symbolic", "groups": (
-    (None, None, (
-        page(N_("Wake Word"), (
-            (None, None, (
-                sw("org.plinius.wakeword", "enabled", N_("Wake Word"),
-                   subtitle=N_("The microphone listens all the time while the screen is on, "
-                               "the phone charges or a car kit is connected; nothing is "
-                               "recorded or sent")),
-            )),
-            (N_("Words"), N_("Two or three words you rarely say otherwise."), (
-                entry("org.plinius.wakeword", "phrase", N_("Say")),
-            )),
-        )),
     )),
     (N_("Conversation"), None, (
         sw("org.plinius.ai", "follow-up-listening", N_("Wait for Follow-up Questions")),
@@ -579,10 +835,12 @@ P["p-ai"] = {"title": N_("AI"), "icon": "plinius-ai-symbolic", "groups": (
              subtitle=N_("Open-Meteo, with the place you name or the phone's location "
                          "rounded to about a kilometer")),
     )),
+    on_phone("ai", N_("Switch the voice assistant on, language models")),
 )}
 P["p-notifications"] = {"title": N_("Notifications"),
                         "icon": "preferences-system-notifications-symbolic",
-                        "groups": NOTIFICATIONS, "special": "notify_apps"}
+                        "groups": NOTIFICATIONS + (on_phone("notifications", None),),
+                        "special": "notify_apps"}
 P["p-search"] = {"title": N_("Search"), "icon": "preferences-system-search-symbolic",
                  "groups": (
     (N_("Home Screen"), None, (
@@ -591,9 +849,21 @@ P["p-search"] = {"title": N_("Search"), "icon": "preferences-system-search-symbo
         sw("org.plinius.display", "app-grid-search", N_("Search in the App Overview"),
            subtitle=N_("Search field above the apps")),
     )),
-) + SEARCH}
-P["p-wellbeing"] = {"title": N_("Wellbeing"), "icon": "preferences-system-time-symbolic",
-                    "groups": WELLBEING}
+) + SEARCH + (on_phone("search", N_("Which apps and folders are searched, their order")),)}
+P["p-health"] = {"title": N_("Health"), "icon": "plinius-health-symbolic", "groups": (
+    (None, None, (
+        page(N_("Screen Time"), WELLBEING),
+        page(N_("Steps"), (
+            (None, None, (
+                sw("org.plinius.steps", "count", N_("Count Steps"),
+                   subtitle=N_("Counted by the motion sensor, also while the phone sleeps. The "
+                               "steps stay on this phone.")),
+                spin("org.plinius.steps", "goal", N_("Daily Goal"), 1000, 50000, 500),
+            )),
+        )),
+    )),
+    on_phone("health", N_("Screen time and steps of the last days")),
+)}
 P["p-lock"] = {"title": N_("Lock & Unlock"), "icon": "system-lock-screen-symbolic",
                "groups": (
     (N_("Screen Lock"), None, (
@@ -609,19 +879,47 @@ P["p-lock"] = {"title": N_("Lock & Unlock"), "icon": "system-lock-screen-symboli
         sw("mobi.phosh.shell.lockscreen", "shuffle-keypad", N_("Scramble PIN Keypad"),
            subtitle=N_("The digits of the lock screen in a new order each time, so nobody "
                        "learns the PIN from where the finger taps.")),
+        sw("org.plinius.display", "lockscreen-camera", N_("Camera on Lock Screen")),
     )),
+    on_phone("lock", N_("PIN, pattern, fingerprint, face, wait after wrong PINs")),
 )}
 P["p-privacy"] = {"title": N_("Privacy"), "icon": "preferences-system-privacy-symbolic",
                   "groups": (
     (N_("System"), None, (LOCATION, FILE_HISTORY, DIAGNOSTICS)),
     (N_("Devices"), None, (CAMERAS,)),
+    on_phone("privacy", N_("Permissions of the apps, encrypted calls, automatic connections, "
+                           "protected content")),
+)}
+P["p-security"] = {"title": N_("Security"), "icon": "security-high-symbolic", "groups": (
+    on_phone("security", N_("Encryption, access control, the start of the system, known "
+                            "vulnerabilities")),
+)}
+P["p-accounts"] = {"title": N_("Accounts"), "icon": "system-users-symbolic", "groups": (
+    (N_("On the Phone"), None, (
+        opens("users", N_("Local Accounts"),
+              subtitle=N_("Name, picture and PIN, other accounts, reset the phone")),
+        opens("online-accounts", N_("Online Accounts"),
+              subtitle=N_("Mail, calendar, contacts and files of online services")),
+    )),
 )}
 P["accessibility"] = {"title": N_("Accessibility"),
                       "icon": "preferences-desktop-accessibility-symbolic",
                       "groups": ACCESSIBILITY}
 P["p-system"] = {"title": N_("System"), "icon": "preferences-system-symbolic", "groups": (
-    (None, None, (DATE_TIME,)),
+    (None, None, (ABOUT, DATE_TIME, REGION)),
+    (N_("On the Phone"), None, (
+        opens("updates", N_("Updates")),
+        opens("system", N_("System"),
+              subtitle=N_("Language, time zone, Secure Shell, memory and swap, self-test")),
+    )),
 )}
+P["p-wifi"] = {"title": N_("Wi-Fi"), "icon": "network-wireless-symbolic", "groups": WIFI}
+P["p-mobile"] = {"title": N_("Mobile Network"), "icon": "network-cellular-symbolic",
+                 "groups": MOBILE}
+P["p-bluetooth"] = {"title": N_("Bluetooth"), "icon": "bluetooth-symbolic",
+                    "groups": BLUETOOTH, "special": "bluetooth"}
+P["p-more"] = {"title": N_("More on the Phone"), "icon": "view-more-symbolic", "groups": (),
+               "special": "more"}
 
 # -- GNOME Settings as GNOME ships it (the FLX1, other Phosh phones) -----------------
 G = {}
@@ -687,7 +985,9 @@ G["multitasking"] = {"title": N_("Multitasking"),
     )),
 )}
 G["appearance"] = {"title": N_("Appearance"), "icon": "preferences-desktop-appearance-symbolic",
-                   "groups": ((N_("Style"), None, STYLE),)}
+                   "groups": ((N_("Style"), None, STYLE), (None, None, (
+                       page(N_("Background"), (), special="background",
+                            has=("org.gnome.desktop.background", "picture-uri")),)))}
 G["apps"] = {"title": N_("Apps"), "icon": "preferences-desktop-apps-symbolic",
              "groups": APPLICATIONS, "special": "sip"}
 G["notifications"] = {"title": N_("Notifications"),
@@ -723,8 +1023,32 @@ G["privacy"] = {"title": N_("Privacy & Security"), "icon": "preferences-system-p
     (N_("Devices"), None, (CAMERAS,)),
 )}
 G["system"] = {"title": N_("System"), "icon": "preferences-system-symbolic", "groups": (
-    (None, None, (DATE_TIME, REMOTE_DESKTOP)),
+    (None, None, (ABOUT, DATE_TIME, REGION, REMOTE_DESKTOP)),
 )}
+G["wifi"] = {"title": N_("Wi-Fi"), "icon": "network-wireless-symbolic", "groups": WIFI}
+G["wwan"] = {"title": N_("Mobile Network"), "icon": "network-cellular-symbolic",
+             "groups": MOBILE}
+G["bluetooth"] = {"title": N_("Bluetooth"), "icon": "bluetooth-symbolic",
+                  "groups": BLUETOOTH, "special": "bluetooth"}
+G["sound"] = {"title": N_("Sound"), "icon": "audio-volume-high-symbolic", "groups": SOUND}
+G["mouse"] = {"title": N_("Mouse & Touchpad"), "icon": "input-mouse-symbolic", "groups": MOUSE}
+G["online-accounts"] = {"title": N_("Online Accounts"), "icon": "system-users-symbolic",
+                        "groups": (on_phone("online-accounts", N_(
+                            "Mail, calendar, contacts and files of online services")),)}
+G["sharing"] = {"title": N_("Sharing"), "icon": "preferences-system-sharing-symbolic",
+                "groups": (on_phone("sharing", None),)}
+G["printers"] = {"title": N_("Printers"), "icon": "printer-symbolic",
+                 "groups": (on_phone("printers", None),)}
+G["more"] = {"title": N_("More on the Phone"), "icon": "view-more-symbolic", "groups": (),
+             "special": "more"}
+# the rest of these panels is on the phone, too
+for _pid, _panel_id in (("network", "network"), ("display", "display"), ("power", "power"),
+                        ("multitasking", "multitasking"), ("appearance", "background"),
+                        ("apps", "applications"), ("notifications", "notifications"),
+                        ("search", "search"), ("wellbeing", "wellbeing"),
+                        ("keyboard", "keyboard"), ("privacy", "privacy"),
+                        ("system", "system")):
+    G[_pid]["groups"] += (on_phone(_panel_id, None),)
 
 # -- Phosh Mobile Settings (every Phosh phone) ---------------------------------------
 M = {}
@@ -863,23 +1187,27 @@ for _source in (P, G, M):
 PANELS["quick"]["id"] = "quick"
 
 MOBILE_SETTINGS = (N_("Mobile Settings"), tuple(M))
+# hubs of the phone's list that are nothing but rows to the panels above
+HUBS = {"connected-devices", "accounts", "assistant", "steps", "wellbeing"}
 PLINIUS = (
     (None, ("quick",)),
-    (N_("Connections"), ("p-network", "p-remote", "p-nfc")),
-    (N_("Phone"), ("p-display", "p-appearance", "p-speech", "p-battery", "p-keyboard")),
-    (N_("Apps"), ("p-apps", "p-ai", "p-notifications", "p-search", "p-wellbeing")),
-    (N_("Security"), ("p-lock", "p-privacy")),
-    (N_("System"), ("accessibility", "p-system")),
+    (N_("Connections"), ("p-wifi", "p-mobile", "p-bluetooth", "p-network", "p-devices",
+                         "p-remote", "p-nfc", "p-sharing")),
+    (N_("Phone"), ("p-display", "p-appearance", "p-sound", "p-feedback", "p-speech",
+                   "p-battery", "p-keyboard")),
+    (N_("Apps"), ("p-apps", "p-android", "p-ai", "p-notifications", "p-search", "p-health")),
+    (N_("Security"), ("p-lock", "p-privacy", "p-security", "p-accounts")),
+    (N_("System"), ("accessibility", "p-system", "p-more")),
     MOBILE_SETTINGS,
 )
 # GNOME's list has no headings, only lines between its blocks
 GNOME = (
     (None, ("quick",)),
-    ("", ("network",)),
-    ("", ("display", "power", "multitasking", "appearance")),
-    ("", ("apps", "notifications", "search", "wellbeing")),
-    ("", ("keyboard",)),
-    ("", ("accessibility", "privacy", "system")),
+    ("", ("wifi", "network", "wwan", "bluetooth")),
+    ("", ("display", "sound", "power", "multitasking", "appearance")),
+    ("", ("apps", "notifications", "search", "online-accounts", "sharing", "wellbeing")),
+    ("", ("mouse", "keyboard", "printers")),
+    ("", ("accessibility", "privacy", "system", "more")),
     MOBILE_SETTINGS,
 )
 
@@ -924,15 +1252,17 @@ def _keys(groups, out):
         for kind, schema, key, label, extra, opts in rows:
             if kind == "page":
                 _keys(extra, out)
+                if opts.get("has") and list(opts["has"]) not in out:
+                    out.append(list(opts["has"]))
                 continue
             for name in schema_names(schema):
                 entry_ = [name, key] + ([opts["path"]] if opts.get("path") else [])
                 if entry_ not in out:
                     out.append(entry_)
-            req = opts.get("requires")
-            for name in schema_names(req[0]) if req else ():
-                if [name, req[1]] not in out:
-                    out.append([name, req[1]])
+            for req in (opts.get("requires"), opts.get("among")):
+                for name in schema_names(req[0]) if req else ():
+                    if [name, req[1]] not in out:
+                        out.append([name, req[1]])
     return out
 
 
@@ -944,3 +1274,8 @@ def keys_of(sections):
         for pid in ids:
             _keys(PANELS[pid].get("groups", ()), out)
     return out
+
+
+def panels_opened(sections):
+    """The panels of the phone's Settings app a layout has a row for."""
+    return {key for schema, key, *_path in keys_of(sections) if schema == "@panels"}

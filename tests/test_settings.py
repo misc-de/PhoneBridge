@@ -22,7 +22,7 @@ from phonebridge.settings_spec import (GNOME, PANELS, PHONES, PLINIUS, keys_of, 
 
 
 HAVE_DISPLAY = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
-KINDS = {"switch", "choice", "enum", "spin", "scale", "flag", "entry", "page"}
+KINDS = {"switch", "choice", "enum", "spin", "scale", "flag", "entry", "page", "info", "open"}
 
 
 def rows_of(groups):
@@ -317,7 +317,7 @@ class Rows(unittest.TestCase):
                                                  "icon": "preferences-system-time-symbolic"})
         self.assertEqual(sub.widget.get_title(), "Date &amp; Time")
         self.assertEqual(sub.widget.get_subtitle(), "Zone &amp; clock")
-        page.page_of.assert_called_once_with("Date & Time", ())
+        page.page_of.assert_called_once_with("Date & Time", (), None)
         sub.widget.emit("activated")
         page.nav.push.assert_called_once_with("nav")
 

@@ -816,7 +816,7 @@ class Agent:
         if state is None:
             return None
         info = {"enabled": state.strip() == "enabled", "ssid": None,
-                "signal": None}
+                "signal": None, "fixed": not allowed(NM_WIFI)}
         lines = run("nmcli", "-t", "-e", "no", "-f", "ACTIVE,SIGNAL,SSID",
                     "device", "wifi", "list", "--rescan", "no") or ""
         for line in lines.splitlines():
@@ -1176,12 +1176,20 @@ def os_release():
     return out
 
 
+POCKETARCH_PHONES = (("ctwo-device", "Motorola Edge 50 Ultra"),
+                     ("vienna-device", "Motorola Edge 50 Neo"))
+
+
 def phone_kind():
-    """("plinius" | "flx1" | "phosh", the model's name): the Volla Phone
-    Plinius under Arch Linux ARM (its device package), the FuriLabs FLX1 or
-    FLX1s under FuriOS, or any other Phosh phone."""
+    """("plinius" | "flx1" | "phosh", the model's name): a phone with
+    PocketArch and its settings (the Volla Phone Plinius first; which one
+    says its device package), the FuriLabs FLX1 or FLX1s under FuriOS, or
+    any other Phosh phone."""
     model = _read_text("/sys/firmware/devicetree/base/model")
     if os.path.exists(os.path.join(_sysroot(), "usr/share/plinius/device.conf")):
+        for package, name in POCKETARCH_PHONES:
+            if glob.glob(os.path.join(_sysroot(), "var/lib/pacman/local", package + "-[0-9]*")):
+                return "plinius", name
         return "plinius", "Volla Phone Plinius"
     rel = os_release()
     names = " ".join((rel.get("ID", ""), rel.get("ID_LIKE", ""), rel.get("NAME", ""))).lower()
@@ -4018,6 +4026,661 @@ def cmd_hotspot_set(agent, args):
         state["password"] = password
     agent.schedule_refresh(500, slow=True)
     return state
+
+
+# --- the phone's Settings beyond GSettings -------------------------------------------
+# settings_spec names these settings "@object key": properties of D-Bus services, SIM
+# cards, sound devices ... What an SSH login may not change (polkit) says "writable":
+# False - those are for the phone itself, and nothing here works around that.
+
+PROPERTY_OBJECTS = {
+    # name: (bus, service, path, interface, properties that may be set, polkit action)
+    "@wake": ("system", "org.plinius.Wake", "/org/plinius/Wake", "org.plinius.Wake",
+              ("DoubleTap", "Tilt", "PickUpBrighten", "GloveMode"), None),
+    "@sensors": ("system", "net.hadess.SensorProxy", "/net/hadess/SensorProxy",
+                 "org.plinius.SensorProxyBridge", ("OrientationSettleTime",), None),
+    "@charge": ("system", "org.plinius.Charge", "/org/plinius/Charge", "org.plinius.Charge",
+                ("FastCharge", "Limit", "ReverseCharge"), "org.plinius.charge.set"),
+    "@usb": ("system", "org.plinius.Usb", "/org/plinius/Usb", "org.plinius.Usb",
+             ("Enabled", "NetworkOnConnect", "SupplyPowerOnConnect"), None),
+    "@dnsfilter": ("system", "org.plinius.DnsFilter", "/org/plinius/DnsFilter",
+                   "org.plinius.DnsFilter",
+                   ("Enabled", "SharedClients", "RedirectDns", "BlockEncryptedDns", "KeepLog",
+                    "UpdateOnMobileData", "UpdateInterval"), None),
+}
+RFKILL = ("org.gnome.SettingsDaemon.Rfkill", "/org/gnome/SettingsDaemon/Rfkill",
+          "org.gnome.SettingsDaemon.Rfkill")
+NFC = ("org.sailfishos.nfc.settings", "/", "org.sailfishos.nfc.Settings")
+SETTINGS_APP = ("org.gnome.Settings", "/org/gnome/Settings", "org.freedesktop.Application")
+NM_WIFI = "org.freedesktop.NetworkManager.enable-disable-wifi"
+ROLE_SINK = "input.loopback.sink.role."
+_allowed_cache = {}
+
+
+def allowed(action):
+    """Whether polkit lets this login do `action` without asking anyone."""
+    if action not in _allowed_cache:
+        try:
+            r = subprocess.run(["pkcheck", "-a", action, "-p", str(os.getpid())],
+                               capture_output=True, timeout=5)
+            _allowed_cache[action] = r.returncode == 0
+        except FileNotFoundError:
+            _allowed_cache[action] = True       # no polkit: nobody to refuse it
+        except subprocess.TimeoutExpired:
+            return False
+    return _allowed_cache[action]
+
+
+def _setting(value, writable=False, options=None, labels=None):
+    out = {"value": value, "writable": writable,
+           "range": ["enum", options] if options is not None else ["type", []]}
+    if labels:
+        out["labels"] = labels
+    return out
+
+
+def _properties(agent, name):
+    kind, service, path, iface, writable, action = PROPERTY_OBJECTS[name]
+    conn = agent.system if kind == "system" else agent.session
+    props = call(conn, service, path, "org.freedesktop.DBus.Properties", "GetAll",
+                 GLib.Variant("(s)", (iface,)), "(a{sv})")[0]
+    may = action is None or allowed(action)
+    out = {k: _setting(v, k in writable and may) for k, v in props.items()}
+    if name == "@usb" and "Functions" in out:
+        out["Functions"]["writable"] = True     # SetFunctions
+    return out
+
+
+def sims(agent):
+    """[(slot, modem path)] of the SIM cards in the phone."""
+    out = []
+    modems = call(agent.system, "org.ofono", "/", "org.ofono.Manager", "GetModems",
+                  None, "(a(oa{sv}))")[0]
+    for modem, _props in sorted(modems):
+        try:
+            sim = call(agent.system, "org.ofono", modem, "org.ofono.SimManager",
+                       "GetProperties", None, "(a{sv})")[0]
+        except RuntimeError:
+            continue
+        if sim.get("Present"):
+            out.append((_slot(modem), modem))
+    return out
+
+
+def _sim(agent, slot):
+    modem = dict(sims(agent)).get(slot)
+    out = {}
+    if modem is None:
+        return out
+
+    def props(iface):
+        try:
+            return call(agent.system, "org.ofono", modem, "org.ofono." + iface,
+                        "GetProperties", None, "(a{sv})")[0]
+        except RuntimeError:            # not while the modem is off or searching
+            return {}
+
+    reg = props("NetworkRegistration")
+    if reg:
+        out["network"] = _setting(reg.get("Name") or "")
+        out["status"] = _setting(reg.get("Status") or "")
+        if reg.get("Technology"):
+            out["technology"] = _setting(reg["Technology"])
+        if reg.get("Strength") is not None:
+            out["strength"] = _setting("%d %%" % reg["Strength"])
+    conn = props("ConnectionManager")
+    if "RoamingAllowed" in conn:
+        out["RoamingAllowed"] = _setting(conn["RoamingAllowed"], True)
+    radio = props("RadioSettings")
+    if radio.get("TechnologyPreference") and radio.get("AvailableTechnologies"):
+        options = list(radio["AvailableTechnologies"])
+        if radio["TechnologyPreference"] not in options:
+            options.append(radio["TechnologyPreference"])
+        out["TechnologyPreference"] = _setting(radio["TechnologyPreference"], True, options)
+    return out
+
+
+SIM_PROPERTIES = {"RoamingAllowed": ("ConnectionManager", "b"),
+                  "TechnologyPreference": ("RadioSettings", "s")}
+
+
+def _pactl(what):
+    """The sinks or sources as PipeWire's PulseAudio side lists them."""
+    try:
+        return json.loads(run("pactl", "-f", "json", "list", what) or "[]")
+    except ValueError:
+        return []
+
+
+def _node_volume(node):
+    levels = [v.get("value", 0) for v in (node.get("volume") or {}).values()]
+    return round(max(levels) / 65536, 2) if levels else None
+
+
+def _chosen(nodes, default):
+    """The devices one can choose - as GNOME Settings lists them: neither
+    monitors nor role volumes, nor those that ask to stay hidden."""
+    names, labels = [], {}
+    for n in nodes:
+        props = n.get("properties") or {}
+        name = n.get("name") or ""
+        if (props.get("device.class") == "monitor" or name.endswith(".monitor")
+                or name.startswith("input.loopback.") or name == "plinius-microphone-ask"
+                or props.get("plinius.hidden") == "true"):
+            continue
+        names.append(name)
+        labels[name] = n.get("description") or name
+    return _setting(default, True, names, labels) if default in names else None
+
+
+def _sound(agent):
+    sinks, sources = _pactl("sinks"), _pactl("sources")
+    source = (run("pactl", "get-default-source") or "").strip()
+    out = {"output": _chosen(sinks, (run("pactl", "get-default-sink") or "").strip()),
+           "input": _chosen(sources, source)}
+    for n in sources:
+        if n.get("name") == source and out["input"] and _node_volume(n) is not None:
+            out["input-volume"] = _setting(min(1.0, _node_volume(n)), True)
+    for n in sinks:
+        if (n.get("name") or "").startswith(ROLE_SINK) and _node_volume(n) is not None:
+            out["role-" + n["name"][len(ROLE_SINK):]] = _setting(min(1.0, _node_volume(n)), True)
+    return out
+
+
+def _bluetooth(agent):
+    has = get_prop(agent.session, *RFKILL, "BluetoothHasAirplaneMode")
+    if has:                                 # GNOME's switch: it lasts, bluez' own does not
+        off = get_prop(agent.session, *RFKILL, "BluetoothAirplaneMode")
+        return {"enabled": _setting(not off, True)}
+    powered = get_prop(agent.system, "org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1",
+                       "Powered")
+    return {} if powered is None else {"enabled": _setting(powered, True)}
+
+
+def _wifi(agent):
+    wifi = agent.wifi()
+    if wifi is None:
+        return {}
+    out = {"enabled": _setting(bool(wifi.get("enabled")), allowed(NM_WIFI))}
+    if wifi.get("ssid"):
+        out["network"] = _setting(wifi["ssid"])
+        if wifi.get("signal") is not None:
+            out["signal"] = _setting("%s %%" % wifi["signal"])
+    return out
+
+
+def _nfc(agent):
+    enabled = call(agent.system, *NFC, "GetEnabled", None, "(b)")[0]
+    return {"enabled": _setting(enabled, True)}
+
+
+def _mobile(agent):
+    data = agent.mobile_data()
+    return {} if data is None else {"data": _setting(bool(data), True)}
+
+
+def _size(kib):
+    return "%.1f GB" % (kib * 1024 / 1e9)
+
+
+def _system(agent):
+    """What About, Date & Time and Region & Language say."""
+    out = {"name": _setting(socket.gethostname()), "model": _setting(phone_kind()[1]),
+           "os": _setting(os_release().get("PRETTY_NAME", "")),
+           "kernel": _setting(os.uname().release)}
+    m = re.search(r"^MemTotal:\s*(\d+)", _read_text("/proc/meminfo"), re.M)
+    if m:
+        out["memory"] = _setting(_size(int(m.group(1))))
+    disk = shutil.disk_usage(HOME)
+    out["storage"] = _setting("%s / %s" % (_size(disk.used / 1024), _size(disk.total / 1024)))
+    zone = get_prop(agent.system, "org.freedesktop.timedate1", "/org/freedesktop/timedate1",
+                    "org.freedesktop.timedate1", "Timezone")
+    if zone:
+        out["timezone"] = _setting(zone)
+    for entry in get_prop(agent.system, "org.freedesktop.locale1", "/org/freedesktop/locale1",
+                          "org.freedesktop.locale1", "Locale") or []:
+        name, _sep, value = entry.partition("=")
+        if name in ("LANG", "LC_TIME"):
+            out[{"LANG": "language", "LC_TIME": "formats"}[name]] = _setting(value)
+    return {k: v for k, v in out.items() if v["value"]}
+
+
+def _panels(agent):
+    """The panels of the phone's Settings app: {id: {"value": True, "title",
+    "icon"}}, and "*" with all of them - also those PhoneBridge does not know."""
+    try:
+        r = subprocess.run(["gnome-control-center", "--list"], capture_output=True, text=True,
+                           timeout=15, env=dict(session_env(), XDG_CURRENT_DESKTOP="GNOME",
+                                                LC_ALL="C.UTF-8"))
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    out = {}
+    for line in r.stdout.splitlines():
+        pid = line.strip()
+        if not line[:1].isspace() or not re.fullmatch(r"[a-z0-9-]+", pid):
+            continue
+        entry = dict(_setting(True), id=pid, title=pid, icon="")
+        kf = GLib.KeyFile()
+        try:
+            kf.load_from_file(os.path.join(_sysroot(), "usr/share/applications",
+                                           "gnome-%s-panel.desktop" % pid),
+                              GLib.KeyFileFlags.NONE)
+            entry["title"] = kf.get_string("Desktop Entry", "Name")
+            entry["icon"] = kf.get_string("Desktop Entry", "Icon")
+        except GLib.Error:
+            pass
+        out[pid] = entry
+    if out:
+        out["*"] = _setting([{k: e[k] for k in ("id", "title", "icon")} for e in out.values()])
+    return out
+
+
+SETTING_READERS = {"@bluetooth": _bluetooth, "@wifi": _wifi, "@nfc": _nfc, "@mobile": _mobile,
+                   "@sound": _sound, "@system": _system, "@panels": _panels,
+                   "@sim1": lambda agent: _sim(agent, 1), "@sim2": lambda agent: _sim(agent, 2)}
+
+
+def read_settings(agent, name):
+    """Every setting of one "@object": {key: setting}; {} when it is not here."""
+    try:
+        if name in PROPERTY_OBJECTS:
+            return _properties(agent, name)
+        return SETTING_READERS[name](agent) if name in SETTING_READERS else {}
+    except (RuntimeError, OSError):
+        return {}
+
+
+@command("settings.get", threaded=True)
+def cmd_settings_get(agent, args):
+    found, out = {}, {}
+    for entry in args["keys"]:
+        if entry[0] not in found:
+            found[entry[0]] = read_settings(agent, entry[0])
+        out[key_id(entry)] = found[entry[0]].get(entry[1])
+    return out
+
+
+@command("settings.set", threaded=True)
+def cmd_settings_set(agent, args):
+    name, key, value = args["schema"], args["key"], args["value"]
+    now = read_settings(agent, name).get(key)
+    if now is None:
+        raise RuntimeError("no such setting: %s %s" % (name, key))
+    if not now["writable"]:
+        raise RuntimeError("this can only be changed on the phone itself")
+    if now["range"][0] == "enum" and value not in now["range"][1]:
+        raise RuntimeError("value out of range")
+    if name == "@usb" and key == "Functions":
+        call(agent.system, *PROPERTY_OBJECTS[name][1:4], "SetFunctions",
+             GLib.Variant("(as)", ([str(v) for v in value],)))
+    elif name in PROPERTY_OBJECTS:
+        kind, service, path, iface = PROPERTY_OBJECTS[name][:4]
+        # the type the service has: a number from the PC may be a float
+        vtype = "b" if isinstance(now["value"], bool) else \
+            "u" if isinstance(now["value"], int) else "s"
+        set_prop(agent.system if kind == "system" else agent.session, service, path, iface, key,
+                 GLib.Variant(vtype, {"b": bool, "u": int, "s": str}[vtype](value)))
+    elif name in ("@sim1", "@sim2"):
+        iface, vtype = SIM_PROPERTIES[key]
+        call(agent.system, "org.ofono", dict(sims(agent))[int(name[4:])], "org.ofono." + iface,
+             "SetProperty", GLib.Variant("(sv)", (key, GLib.Variant(vtype, value))),
+             timeout=30000)
+    elif name == "@bluetooth":
+        if get_prop(agent.session, *RFKILL, "BluetoothHasAirplaneMode"):
+            set_prop(agent.session, *RFKILL, "BluetoothAirplaneMode",
+                     GLib.Variant("b", not value))
+        else:
+            set_prop(agent.system, "org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1",
+                     "Powered", GLib.Variant("b", bool(value)))
+    elif name == "@wifi":
+        cmd_wifi(agent, {"on": bool(value)})
+    elif name == "@mobile":
+        cmd_data(agent, {"on": bool(value)})
+    elif name == "@nfc":
+        call(agent.system, *NFC, "SetEnabled", GLib.Variant("(b)", (bool(value),)))
+    elif key in ("output", "input"):                                        # @sound
+        run_checked("pactl", "set-default-%s" % {"output": "sink", "input": "source"}[key], value)
+    else:
+        level = "%d%%" % round(100 * max(0.0, min(1.0, float(value))))
+        if key == "input-volume":
+            run_checked("pactl", "set-source-volume", "@DEFAULT_SOURCE@", level)
+        else:
+            run_checked("pactl", "set-sink-volume", ROLE_SINK + key[len("role-"):], level)
+    # what was asked for, not read anew: some services take a moment
+    return dict(now, value=value)
+
+
+@command("settings.open", threaded=True)
+def cmd_settings_open(agent, args):
+    """A panel of the Settings app, opened on the phone's screen."""
+    panel = args.get("panel")
+    if panel not in _panels(agent) or panel == "*":
+        raise RuntimeError("the phone's Settings have no such page")
+    call(agent.session, *SETTINGS_APP, "ActivateAction", GLib.Variant("(sava{sv})", (
+        "launch-panel", [GLib.Variant("(sav)", (panel, []))], {})), timeout=20000)
+    return True
+
+
+BT_DEVICE = "org.bluez.Device1"
+
+
+def bluetooth_devices(agent):
+    objects = call(agent.system, "org.bluez", "/", "org.freedesktop.DBus.ObjectManager",
+                   "GetManagedObjects", None, "(a{oa{sa{sv}}})")[0]
+    out = []
+    for path, ifaces in objects.items():
+        d = ifaces.get(BT_DEVICE)
+        if d and d.get("Paired"):
+            out.append({"path": path, "name": d.get("Alias") or d.get("Name") or "",
+                        "icon": d.get("Icon") or "", "connected": bool(d.get("Connected")),
+                        "battery": (ifaces.get("org.bluez.Battery1") or {}).get("Percentage")})
+    return sorted(out, key=lambda d: (not d["connected"], d["name"].casefold()))
+
+
+@command("bluetooth.devices", threaded=True)
+def cmd_bluetooth_devices(agent, args):
+    """The devices paired with the phone."""
+    try:
+        return bluetooth_devices(agent)
+    except RuntimeError:                    # no Bluetooth here
+        return []
+
+
+@command("bluetooth.connect", threaded=True)
+def cmd_bluetooth_connect(agent, args):
+    if args["path"] not in [d["path"] for d in bluetooth_devices(agent)]:
+        raise RuntimeError("no such device")
+    call(agent.system, "org.bluez", args["path"], BT_DEVICE,
+         "Connect" if args["on"] else "Disconnect", timeout=40000)
+    return bluetooth_devices(agent)
+
+
+# --- the phone's background --------------------------------------------------------
+# What the phone's Settings offer under Appearance → Background, kept as they
+# keep it: GNOME's keys for a picture (the same for the lock screen),
+# pocketarch-ambient's for a 360° photo or a video over it, copies in
+# ~/.local/share/backgrounds.
+
+AMBIENT = "org.plinius.ambient"
+PICTURE_SCHEMAS = ("org.gnome.desktop.background", "org.gnome.desktop.screensaver")
+PICTURE_KEYS = ("picture-uri", "picture-uri-dark", "picture-options")
+REPLACING = {"panorama": "360", "video": "video"}   # kind (and key) -> folder of the copies
+GPANO_NS = b"http://ns.google.com/photos/1.0/panorama/"
+TILE_SIZE = (288, 216)          # of the phone's Settings, whose video thumbnails serve here, too
+
+
+def backgrounds_folder(kind="picture"):
+    return os.path.join(GLib.get_user_data_dir(), "backgrounds", REPLACING.get(kind, ""))
+
+
+def _gs_value(schema, key):
+    info = _describe(schema, key)
+    return info["value"] if info else None
+
+
+def _gs_write(schema, values):
+    """Several keys of a schema in one write, those it has (None: reset)."""
+    values = {k: v for k, v in values.items() if _schema_key(schema, k)[1] is not None}
+    if not values:
+        return
+    settings = _settings(schema)
+    settings.delay()
+    for key, value in values.items():
+        if value is None:
+            settings.reset(key)
+        elif isinstance(value, bool):
+            settings.set_boolean(key, value)
+        else:
+            settings.set_string(key, value)     # an enum takes its nick
+    settings.apply()
+    Gio.Settings.sync()
+
+
+def _content_type(path):
+    return Gio.content_type_get_mime_type(Gio.content_type_guess(path, None)[0]) or ""
+
+
+def is_panorama(path):
+    """An equirectangular 360° photo by its XMP."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(512 * 1024)
+    except OSError:
+        return False
+    start = head.find(b"<x:xmpmeta")
+    end = head.find(b"</x:xmpmeta>", start)
+    return 0 <= start < end and GPANO_NS in head[start:end] \
+        and b"equirectangular" in head[start:end]
+
+
+def background_kinds():
+    return ["picture"] + [kind for kind in REPLACING if all(
+        _schema_key(AMBIENT, key)[1] is not None for key in (kind, kind + "-enabled"))]
+
+
+def background_current():
+    for kind in background_kinds()[1:]:
+        path = _gs_value(AMBIENT, kind)
+        if path and _gs_value(AMBIENT, kind + "-enabled"):
+            return {"kind": kind, "path": path}
+    if _gs_value(PICTURE_SCHEMAS[0], "picture-options") == "none":
+        return {"kind": "color", "path": None}
+    return {"kind": "picture", "path": _uri_path(_gs_value(PICTURE_SCHEMAS[0], "picture-uri"))}
+
+
+def _uri_path(uri):
+    return Gio.File.new_for_uri(uri).get_path() if uri else None
+
+
+def default_pictures():
+    """The pictures the system brings (gnome-background-properties)."""
+    import xml.etree.ElementTree as ET
+    out = []
+    for root in GLib.get_system_data_dirs():
+        for path in sorted(glob.glob(os.path.join(root, "gnome-background-properties", "*.xml"))):
+            try:
+                papers = ET.parse(path).getroot().iter("wallpaper")
+            except (OSError, ET.ParseError):
+                continue
+            for paper in papers:
+                file = (paper.findtext("filename") or "").strip()
+                if paper.get("deleted") == "true" or not os.path.isfile(file) \
+                        or file.endswith(".xml") or any(p["path"] == file for p in out):
+                    continue                    # .xml: one that changes with the hour
+                dark = (paper.findtext("filename-dark") or "").strip()
+                out.append({"kind": "picture", "path": file, "own": False,
+                            "name": (paper.findtext("name") or "").strip()
+                            or os.path.basename(file),
+                            "dark": dark if os.path.isfile(dark) else None,
+                            "options": (paper.findtext("options") or "").strip() or "zoom"})
+    return out
+
+
+def own_backgrounds(kinds, current):
+    """What was added on the phone or from here, and the file shown now."""
+    folder = backgrounds_folder()
+    pictures = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
+    places = [("picture", folder)] + [(k, backgrounds_folder(k)) for k in kinds[1:]]
+    if "panorama" in kinds and pictures:
+        places.append(("panorama", os.path.join(pictures, "360")))
+    found = {}
+    for kind, place in places:
+        try:
+            names = sorted(os.listdir(place), key=str.lower)
+        except OSError:
+            continue
+        for name in names:
+            path, what = os.path.join(place, name), _content_type(name)
+            moving = what.startswith("video/") or what == "image/gif"
+            if name.startswith(".") or not os.path.isfile(path) \
+                    or not (moving if kind == "video" else what.startswith("image/")):
+                continue
+            # one GNOME's own dialog put among the pictures
+            sphere = kind == "picture" and "panorama" in kinds and is_panorama(path)
+            found.setdefault(path, "panorama" if sphere else kind)
+    path = current["path"]
+    if path and os.path.isfile(path):
+        found.setdefault(path, current["kind"])
+    return [{"kind": kind, "path": path, "name": os.path.basename(path),
+             "own": path.startswith(os.path.join(folder, ""))} for path, kind in found.items()]
+
+
+@command("background.list", threaded=True)
+def cmd_background_list(agent, args):
+    kinds, current = background_kinds(), background_current()
+    defaults = default_pictures()
+    known = {p["path"] for p in defaults}
+    items = [i for i in own_backgrounds(kinds, current) if i["path"] not in known] + defaults
+    out = []
+    for item in items:
+        try:
+            st = os.stat(item["path"])
+        except OSError:
+            continue
+        out.append({"kind": item["kind"], "path": item["path"], "name": item["name"],
+                    "own": item["own"], "version": "%d-%d" % (st.st_mtime, st.st_size)})
+    return {"kinds": kinds, "current": current, "items": out,
+            "color": _gs_value(PICTURE_SCHEMAS[0], "primary-color")}
+
+
+def _replacing_off(but=None):
+    for kind in background_kinds()[1:]:
+        if kind != but and _gs_value(AMBIENT, kind + "-enabled"):
+            _gs_write(AMBIENT, {kind + "-enabled": False})
+
+
+@command("background.set", threaded=True)
+def cmd_background_set(agent, args):
+    kind, path, color = args.get("kind"), args.get("path"), args.get("color")
+    if color is not None:
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise RuntimeError("not a color")
+        for schema in PICTURE_SCHEMAS:
+            _gs_write(schema, {"primary-color": color, "color-shading-type": "solid"})
+        return cmd_background_list(agent, {})
+    if kind == "color":
+        _replacing_off()
+        for schema in PICTURE_SCHEMAS:
+            _gs_write(schema, {"picture-options": "none"})
+        return cmd_background_list(agent, {})
+    if kind not in background_kinds():
+        raise RuntimeError("no such background")
+    if kind == "picture" and path is None:      # the one there was before the color
+        path = _uri_path(_gs_value(PICTURE_SCHEMAS[0], "picture-uri"))
+        if not path or not os.path.isfile(path):
+            _picture_reset()
+            return cmd_background_list(agent, {})
+    path = files_path(path)
+    if not os.path.isfile(path):
+        raise RuntimeError("the file is gone")
+    if kind == "picture":
+        paper = next((p for p in default_pictures() if p["path"] == path), {})
+        uri = Gio.File.new_for_path(path).get_uri()
+        dark = Gio.File.new_for_path(paper.get("dark") or path).get_uri()
+        for schema in PICTURE_SCHEMAS:
+            _gs_write(schema, {"picture-uri": uri, "picture-uri-dark": dark,
+                               "picture-options": paper.get("options", "zoom")})
+        _replacing_off()
+    else:                                       # the two exclude each other
+        _replacing_off(but=kind)
+        _gs_write(AMBIENT, {kind: path, kind + "-enabled": True})
+    return cmd_background_list(agent, {})
+
+
+def _picture_reset():
+    for schema in PICTURE_SCHEMAS:
+        _gs_write(schema, dict.fromkeys(PICTURE_KEYS))
+
+
+@command("background.remove", threaded=True)
+def cmd_background_remove(agent, args):
+    """Only the copies made for the background, never a photo elsewhere."""
+    path, folder = files_path(args.get("path")), backgrounds_folder()
+    if not os.path.realpath(path).startswith(os.path.join(os.path.realpath(folder), "")) \
+            or not os.path.isfile(path):
+        raise RuntimeError("only a copy made for the background can be removed")
+    try:
+        os.remove(path)
+    except OSError as e:
+        raise _os_error(e)
+    for kind in background_kinds()[1:]:
+        if _gs_value(AMBIENT, kind) == path:
+            _gs_write(AMBIENT, {kind + "-enabled": False, kind: None})
+    # also one hidden under a video: it would come back as nothing
+    if _uri_path(_gs_value(PICTURE_SCHEMAS[0], "picture-uri")) == path:
+        color = _gs_value(PICTURE_SCHEMAS[0], "picture-options") == "none"
+        _picture_reset()
+        if color:                               # the color stays what shows
+            for schema in PICTURE_SCHEMAS:
+                _gs_write(schema, {"picture-options": "none"})
+    return cmd_background_list(agent, {})
+
+
+@command("background.place", threaded=True)
+def cmd_background_place(agent, args):
+    """Where a new one is to go: a name not taken yet."""
+    kind = args.get("kind")
+    if kind not in background_kinds():
+        raise RuntimeError("no such background")
+    folder = backgrounds_folder(kind)
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError as e:
+        raise _os_error(e)
+    return cmd_files_free_name(agent, {"path": folder, "name": args.get("name")})
+
+
+def video_frame(path):
+    """A picture of a video: the one the phone's Settings made, else its
+    first frame - decoded in a process of its own."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = "%s\n%d\n%d\n%dx%d" % ((path, st.st_size, int(st.st_mtime)) + TILE_SIZE)
+    kept = os.path.join(GLib.get_user_cache_dir(), "plinius-control-center", "video-thumbnails",
+                        hashlib.sha1(key.encode()).hexdigest() + ".png")
+    try:
+        with open(kept, "rb") as f:
+            return f.read()
+    except OSError:
+        pass
+    try:
+        r = subprocess.run(
+            ["gst-launch-1.0", "-q", "uridecodebin",
+             "uri=" + Gio.File.new_for_path(path).get_uri(), "caps=video/x-raw", "!",
+             "videoconvert", "!", "videoscale", "!",
+             "video/x-raw,width=%d,pixel-aspect-ratio=1/1" % TILE_SIZE[0], "!",
+             "jpegenc", "snapshot=true", "!", "fdsink", "fd=1"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.stdout.startswith(b"\xff\xd8") else None
+
+
+def background_thumbnail(kind, path):
+    if kind == "video" and _content_type(path) != "image/gif":
+        return video_frame(path)
+    try:
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import GdkPixbuf
+        # large enough to fill a tile: a 360° photo is twice as wide as high
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 2 * TILE_SIZE[0], TILE_SIZE[1], True)
+        pb = pb.apply_embedded_orientation() or pb
+        ok, data = pb.save_to_bufferv("png", [], [])
+        return bytes(data) if ok else None
+    except (ImportError, ValueError, GLib.Error):
+        return None
+
+
+@command("background.thumbs", threaded="files")
+def cmd_background_thumbs(agent, args):
+    out = {}
+    for item in (args.get("items") or [])[:THUMBS_AT_ONCE]:
+        data = background_thumbnail(item.get("kind"), files_path(item.get("path")))
+        out[item["path"]] = base64.b64encode(data).decode("ascii") if data else None
+    return out
 
 
 # --- main ------------------------------------------------------------------

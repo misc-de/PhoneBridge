@@ -297,6 +297,32 @@ TRANSLATIONS = {
         'voll',
     'full in %s':
         'voll in %s',
+    'Own Pictures':
+        'Eigene Bilder',
+    '360° Photos':
+        '360°-Fotos',
+    'Default Pictures':
+        'Standardbilder',
+    'Color Only':
+        'Nur Farbe',
+    'No picture, no 360° photo and no video':
+        'Kein Bild, kein 360°-Foto und kein Video',
+    'Background Color':
+        'Hintergrundfarbe',
+    'Add from this PC …':
+        'Von diesem PC hinzufügen …',
+    'Add from this PC':
+        'Von diesem PC hinzufügen',
+    "The phone's copy for the background is deleted.":
+        'Die Kopie für den Hintergrund auf dem Phone wird gelöscht.',
+    'Pictures and videos':
+        'Bilder und Videos',
+    "%s cannot be this phone's background":
+        '%s kann nicht der Hintergrund dieses Phones sein',
+    'Copying to the phone …':
+        'Wird auf das Phone kopiert …',
+    'An accent color of your own':
+        'Eine eigene Akzentfarbe',
     'General':
         'Allgemein',
     'Gestures and sensors':
@@ -459,6 +485,12 @@ TRANSLATIONS = {
         'Beim Einrichten eines Phones lässt sich kein SSH-Schlüssel erzeugen.',
     'No SSH key could be made: %s':
         'Es ließ sich kein SSH-Schlüssel erzeugen: %s',
+    'no SIM card in the phone':
+        'keine SIM-Karte im Phone',
+    'No SIM card':
+        'Keine SIM-Karte',
+    'No SIM card in the phone: SMS cannot be sent':
+        'Keine SIM-Karte im Phone: SMS senden geht nicht',
     'no such SIP account':
         'dieses SIP-Konto gibt es nicht',
     'None':
@@ -485,12 +517,6 @@ TRANSLATIONS = {
         'nicht gesendet',
     'Not sent: %s':
         'Nicht gesendet: %s',
-    'no SIM card in the phone':
-        'keine SIM-Karte im Phone',
-    'No SIM card':
-        'Keine SIM-Karte',
-    'No SIM card in the phone: SMS cannot be sent':
-        'Keine SIM-Karte im Phone: SMS senden geht nicht',
     'Note':
         'Notiz',
     'Notes':
@@ -1571,6 +1597,22 @@ TRANSLATIONS = {
         'Phosh-Phone',
     'Rain':
         'Regen',
+    'PhoneBridge asks the phone regularly whether it is still there. Messages and calls do not wait for that.':
+        'PhoneBridge fragt das Telefon regelmäßig, ob es noch da ist. Nachrichten und Anrufe warten nicht darauf.',
+    "While the phone's display is off":
+        'Bei ausgeschaltetem Display des Telefons',
+    "Asking less often saves the phone's battery, but a lost connection is noticed later":
+        'Seltener fragen schont den Akku des Telefons, eine verlorene Verbindung fällt dann später auf',
+    'Every 20 seconds':
+        'Alle 20 Sekunden',
+    'Every minute':
+        'Jede Minute',
+    'Every 2 minutes':
+        'Alle 2 Minuten',
+    'Every 5 minutes':
+        'Alle 5 Minuten',
+    'Every 10 minutes':
+        'Alle 10 Minuten',
     'Releases on GitHub, every six hours':
         'Veröffentlichungen auf GitHub, alle sechs Stunden',
     'Right':
@@ -1935,8 +1977,6 @@ TRANSLATIONS = {
         'Eingabequellen für jedes Fenster individuell wechseln',
     'Assistant Button':
         'Assistenz-Taste',
-    'Wake Word':
-        'Aktivierungswort',
     'Wait for Follow-up Questions':
         'Auf Nachfragen warten',
     'Form of Address':
@@ -2159,10 +2199,6 @@ TRANSLATIONS = {
         'Animation',
     '“Custom” runs a program or script of your choice.':
         '„Eigener Befehl“ startet ein Programm oder Skript deiner Wahl.',
-    'Words':
-        'Wörter',
-    'Two or three words you rarely say otherwise.':
-        'Zwei oder drei Wörter, die du sonst selten sagst.',
     'Tap the camera notch to search apps, settings, contacts and more':
         'Kamera-Notch antippen, um Apps, Einstellungen, Kontakte und mehr zu suchen',
     'Search field above the apps':
@@ -2223,8 +2259,6 @@ TRANSLATIONS = {
         'Lang drücken',
     'Command or Script Path (Long Press)':
         'Befehl oder Skriptpfad (lang drücken)',
-    'Say':
-        'Was du sagst',
     'Top':
         'Oben',
     'Bottom':
@@ -2239,6 +2273,356 @@ TRANSLATIONS = {
         'Staub im Licht',
     'Rolling Balls':
         'Rollende Kugeln',
-    'The microphone listens all the time while the screen is on, the phone charges or a car kit is connected; nothing is recorded or sent':
-        'Das Mikrofon hört ständig mit, solange der Bildschirm an ist, das Phone lädt oder eine Freisprechanlage im Auto verbunden ist; nichts wird aufgenommen oder gesendet',
+    'A Desktop of Its Own':
+        'Einen eigenen Desktop',
+    'A dimmed screen gets bright again, the always-on display ends, a dark one stays off':
+        'Ein gedimmter Bildschirm wird wieder hell, das Always-On-Display endet, ein dunkler bleibt aus',
+    'A network between the phone and the computer (NCM)':
+        'Ein Netzwerk zwischen Telefon und Rechner (NCM)',
+    'About':
+        'Info',
+    'Accounts':
+        'Konten',
+    'Alarm Clock':
+        'Wecker',
+    'Alerts':
+        'Hinweistöne',
+    'Also over Mobile Data':
+        'Auch über mobile Daten',
+    'Android':
+        'Android',
+    'Anyone in range can listen':
+        'Jeder in Reichweite kann mithören',
+    'App icons, folders and open apps swing when the phone is shaken':
+        'App-Symbole, Ordner und offene Apps schwingen, wenn das Telefon geschüttelt wird',
+    'Applies as long as the power saver is on. Afterwards everything is as before.':
+        'Gilt, solange das Energiesparen an ist. Danach ist alles wieder wie vorher.',
+    'Apply Spoken Corrections':
+        'Gesprochene Korrekturen übernehmen',
+    'Apps and devices then use plain DNS, which the filter sees':
+        'Apps und Geräte nutzen dann unverschlüsseltes DNS, das der Filter sieht',
+    'Apps with a Fixed DNS Server':
+        'Apps mit festem DNS-Server',
+    'Balance, testing the speakers, alert sound':
+        'Balance, Lautsprecher testen, Hinweiston',
+    'Battery Share':
+        'Akku teilen',
+    'Battery usage and condition, charging':
+        'Akkuverbrauch und Akkuzustand, Laden',
+    'Bluetooth':
+        'Bluetooth',
+    'Brighten When Picked Up':
+        'Beim Aufnehmen aufhellen',
+    'Brightness, scale, refresh rate, desktop and resolution of an external display':
+        'Helligkeit, Skalierung, Bildwiederholrate, Desktop und Auflösung eines externen Bildschirms',
+    'Camera on Lock Screen':
+        'Kamera auf dem Sperrbildschirm',
+    'Can only be changed on the phone itself':
+        'Lässt sich nur am Telefon selbst ändern',
+    'Charges earbuds or a watch on the back of the phone':
+        'Lädt Ohrhörer oder eine Uhr auf der Rückseite des Telefons',
+    'Charges faster with a suitable charger. The battery gets warmer.':
+        'Lädt mit einem passenden Ladegerät schneller. Der Akku wird dabei wärmer.',
+    'Charging':
+        'Laden',
+    'Choose and forget networks, hidden networks, hotspot':
+        'Netzwerke wählen und vergessen, versteckte Netzwerke, Hotspot',
+    'Choose the contact of the contact card':
+        'Den Kontakt der Visitenkarte wählen',
+    'Choose the network, access points, SIM lock, eSIM, MMS, data limit':
+        'Netz wählen, Zugangspunkte, SIM-Sperre, eSIM, MMS, Datenlimit',
+    'Choose, download and hear the voices':
+        'Stimmen auswählen, herunterladen und anhören',
+    'Closing the cover turns the screen off, opening it turns the screen on':
+        'Zuklappen schaltet den Bildschirm aus, Aufklappen schaltet ihn ein',
+    'Computers and devices plugged into the phone can use USB':
+        'Rechner und am Telefon angesteckte Geräte können USB nutzen',
+    'Connected Devices':
+        'Verbundene Geräte',
+    'Connected to':
+        'Verbunden mit',
+    'Connected, battery %d %%':
+        'Verbunden, Akku %d %%',
+    'Count Steps':
+        'Schritte zählen',
+    'Counted by the motion sensor, also while the phone sleeps. The steps stay on this phone.':
+        'Gezählt vom Bewegungssensor, auch während das Telefon schläft. Die Schritte bleiben auf diesem Telefon.',
+    'DNS Filter':
+        'DNS-Filter',
+    'Daily Goal':
+        'Tagesziel',
+    'Data Roaming':
+        'Daten-Roaming',
+    'Device Name':
+        'Gerätename',
+    "Devices that use the phone's hotspot or its USB connection":
+        'Geräte, die den Hotspot oder die USB-Verbindung des Telefons nutzen',
+    'Disable Touchpad While Typing':
+        'Touchpad beim Tippen ausschalten',
+    'Disconnecting …':
+        'Wird getrennt …',
+    'Double Tap':
+        'Doppeltippen',
+    'Encryption, access control, the start of the system, known vulnerabilities':
+        'Verschlüsselung, Zugriffskontrolle, Systemstart, bekannte Schwachstellen',
+    'Every 12 hours':
+        'Alle 12 Stunden',
+    'Every 3 days':
+        'Alle 3 Tage',
+    'Every 6 hours':
+        'Alle 6 Stunden',
+    'Every day':
+        'Jeden Tag',
+    'Every week':
+        'Jede Woche',
+    'External Display':
+        'Externer Bildschirm',
+    'Fast Charging':
+        'Schnellladen',
+    'Filter Lists':
+        'Filterlisten',
+    'Find, install and remove apps, web apps, what each app may do':
+        'Apps finden, installieren und entfernen, Web-Apps, was jede App darf',
+    'Flip Cover':
+        'Klapphülle',
+    'For gloves and screen protectors':
+        'Für Handschuhe und Displayschutzfolien',
+    'Formats':
+        'Formate',
+    'Graphics Tablet':
+        'Grafiktablett',
+    'Health':
+        'Gesundheit',
+    'Higher Sensitivity':
+        'Höhere Empfindlichkeit',
+    'Hotspot and USB Devices':
+        'Hotspot- und USB-Geräte',
+    'How long the phone must be held turned before the screen follows':
+        'Wie lange das Telefon gedreht gehalten werden muss, bis der Bildschirm folgt',
+    'Input':
+        'Eingabe',
+    'Input Device':
+        'Eingabegerät',
+    'Input Volume':
+        'Eingangslautstärke',
+    'Input sources, shortcuts, speech model, learned words':
+        'Eingabequellen, Tastenkürzel, Sprachmodell, gelernte Wörter',
+    'Internet for the Computer':
+        'Internet für den Rechner',
+    'Keep after Restart':
+        'Nach Neustart behalten',
+    'Kernel':
+        'Kernel',
+    'LTE Instead of 5G':
+        'LTE statt 5G',
+    'Language, time zone, Secure Shell, memory and swap, self-test':
+        'Sprache, Zeitzone, Secure Shell, Arbeitsspeicher und Swap, Selbsttest',
+    'Left-Handed':
+        'Linkshändig',
+    'Limit Charging':
+        'Laden begrenzen',
+    'Limit Refresh Rate to 60 Hz':
+        'Bildwiederholrate auf 60 Hz begrenzen',
+    'Local Accounts':
+        'Lokale Konten',
+    'Mail, calendar, contacts and files of online services':
+        'E-Mail, Kalender, Kontakte und Dateien von Online-Diensten',
+    'Media':
+        'Medien',
+    'Media Sharing':
+        'Medienfreigabe',
+    'Memory':
+        'Arbeitsspeicher',
+    'Mobile Data':
+        'Mobile Daten',
+    'Mobile Network':
+        'Mobilfunknetz',
+    'Mobile data drops out briefly when switching':
+        'Beim Umschalten setzen die mobilen Daten kurz aus',
+    'Model':
+        'Modell',
+    'More on the Phone':
+        'Mehr auf dem Telefon',
+    'Mouse':
+        'Maus',
+    'Mouse & Touchpad':
+        'Maus und Touchpad',
+    'Movements look less smooth':
+        'Bewegungen wirken weniger flüssig',
+    'Name, picture and PIN, other accounts, reset the phone':
+        'Name, Bild und PIN, weitere Konten, Telefon zurücksetzen',
+    'Names under the app icons':
+        'Namen unter den App-Symbolen',
+    'Natural Scrolling':
+        'Natürliches Rollen',
+    'Network Mode':
+        'Netzwerkmodus',
+    'Network Right Away':
+        'Sofort Netzwerk',
+    'Network with every computer, also while the phone is locked. Meant for development.':
+        'Netzwerk mit jedem Rechner, auch wenn das Telefon gesperrt ist. Für die Entwicklung gedacht.',
+    'No effects, videos or 360° photos, only the background picture':
+        'Keine Effekte, Videos oder 360°-Fotos, nur das Hintergrundbild',
+    'Not registered':
+        'Nicht angemeldet',
+    'On the Phone':
+        'Auf dem Telefon',
+    'Online Accounts':
+        'Online-Konten',
+    'Only 2G':
+        'Nur 2G',
+    'Open on the Phone':
+        'Auf dem Telefon öffnen',
+    'Opened on %s - unlock it if it is locked':
+        'Auf %s geöffnet – falls es gesperrt ist, bitte entsperren',
+    'Operating System':
+        'Betriebssystem',
+    'Output':
+        'Ausgabe',
+    'Output Device':
+        'Ausgabegerät',
+    'PIN, pattern, fingerprint, face, wait after wrong PINs':
+        'PIN, Muster, Fingerabdruck, Gesicht, Wartezeit nach falschen PINs',
+    "Pages of the phone's Settings that PhoneBridge does not know yet. They open on the phone.":
+        'Seiten der Telefon-Einstellungen, die PhoneBridge noch nicht kennt. Sie öffnen sich auf dem Telefon.',
+    'Pair and remove devices, which of them may read the contacts':
+        'Geräte koppeln und entfernen, welche davon die Kontakte lesen dürfen',
+    'Permissions of the apps, encrypted calls, automatic connections, protected content':
+        'Berechtigungen der Apps, verschlüsselte Anrufe, automatische Verbindungen, geschützte Inhalte',
+    'Pick the phone up from lying flat':
+        'Das flach liegende Telefon aufnehmen oder kippen',
+    'Pointer Speed':
+        'Zeigergeschwindigkeit',
+    'Power the Connected Device':
+        'Angeschlossenes Gerät versorgen',
+    'Printers':
+        'Drucker',
+    'Query Log':
+        'Abfrageliste',
+    'Questions to another server (like 8.8.8.8) are answered by the filter':
+        'Anfragen an einen anderen Server (wie 8.8.8.8) beantwortet der Filter',
+    'Reads NFC tags and talks to cards and terminals held to the back of the phone. It only looks for them while the screen is on.':
+        'Liest NFC-Tags und spricht mit Karten und Terminals, die an die Rückseite gehalten werden. Gesucht wird nur, solange der Bildschirm an ist.',
+    'Refuse DNS over TLS':
+        'DNS über TLS ablehnen',
+    'Refused by the network':
+        'Vom Netz abgelehnt',
+    'Region & Language':
+        'Region und Sprache',
+    'Registered':
+        'Angemeldet',
+    'Ringtone, sound and vibration of calls, messages, email and alarms, sounds of your own':
+        'Klingelton, Töne und Vibration für Anrufe, Nachrichten, E-Mails und Wecker, eigene Töne',
+    'Ringtones':
+        'Klingeltöne',
+    'Roaming':
+        'Roaming',
+    'Rotation Speed':
+        'Drehgeschwindigkeit',
+    'SIM 1':
+        'SIM 1',
+    'SIM 2':
+        'SIM 2',
+    'Screen time and steps of the last days':
+        'Bildschirmzeit und Schritte der letzten Tage',
+    'Searching …':
+        'Sucht …',
+    'Set up Android, app stores, Google services, storage':
+        'Android einrichten, App-Stores, Google-Dienste, Speicherplatz',
+    'Share Audio':
+        'Ton teilen',
+    'Sharing':
+        'Freigabe',
+    'Sharing only while a computer is connected and the phone is unlocked. Unplugging ends it, so nothing is shared with the next computer by itself.':
+        'Freigaben nur, solange ein Rechner verbunden und das Telefon entsperrt ist. Abziehen beendet sie, so wird mit dem nächsten Rechner nichts von selbst geteilt.',
+    'Signal':
+        'Signal',
+    'Slow':
+        'Langsam',
+    'Sounds and Vibration':
+        'Töne und Vibration',
+    'Standard':
+        'Standard',
+    'Status':
+        'Status',
+    'Steps':
+        'Schritte',
+    'Stops before the battery is full, so it lasts longer':
+        'Hört auf, bevor der Akku voll ist, damit er länger hält',
+    'Storage':
+        'Speicherplatz',
+    'Streaming':
+        'Streaming',
+    'Switch on Desktop over VNC, File Sharing and Secure Shell':
+        'Desktop über VNC, Dateifreigabe und Secure Shell einschalten',
+    'Switch the voice assistant on, language models':
+        'Sprachassistent einschalten, Sprachmodelle',
+    'TVs and speakers, picture and sound of the mirrored screen':
+        'Fernseher und Lautsprecher, Bild und Ton des gespiegelten Bildschirms',
+    'Tap the dark screen twice':
+        'Zweimal auf den dunklen Bildschirm tippen',
+    'Tap to Click':
+        'Antippen zum Klicken',
+    'Technology':
+        'Technik',
+    "The Phone's Screen":
+        'Den Bildschirm des Telefons',
+    "The computer gets a picture of the phone's camera":
+        'Der Rechner bekommt das Bild der Telefonkamera',
+    'The computer goes online through the phone, includes Network':
+        'Der Rechner geht über das Telefon ins Internet, schließt Netzwerk ein',
+    'The computer sees the files of your home folder (MTP)':
+        'Der Rechner sieht die Dateien Ihres persönlichen Ordners (MTP)',
+    'The screen also comes on without the power button. Not while the phone is in a pocket.':
+        'Der Bildschirm geht auch ohne Ein/Aus-Taste an. Nicht, solange das Telefon in einer Tasche steckt.',
+    'The screen goes fully dark instead':
+        'Der Bildschirm wird stattdessen ganz dunkel',
+    'Tilt':
+        'Kippen',
+    'Time Zone':
+        'Zeitzone',
+    'Touch Screen':
+        'Touchscreen',
+    'Touchpad':
+        'Touchpad',
+    'Touchpad Speed':
+        'Touchpad-Geschwindigkeit',
+    'Try the mouse and touchpad settings':
+        'Maus- und Touchpad-Einstellungen ausprobieren',
+    'Turn Off Always-On Display':
+        'Always-On-Display ausschalten',
+    'Turn Off Animated Background':
+        'Animierten Hintergrund ausschalten',
+    'USB':
+        'USB',
+    'Unknown':
+        'Unbekannt',
+    'Updates':
+        'Aktualisierungen',
+    'Use USB For':
+        'USB verwenden für',
+    'Use mobile data when roaming':
+        'Mobile Daten auch beim Roaming nutzen',
+    "VPN, wired connections, the DNS filter's lists, rules and log":
+        'VPN, Kabelverbindungen, Listen, Regeln und Protokoll des DNS-Filters',
+    'Volume Levels':
+        'Lautstärken',
+    'Wake Up':
+        'Aufwecken',
+    'What Is Filtered':
+        'Was gefiltert wird',
+    'What the Monitor Shows':
+        'Was der Monitor zeigt',
+    'When Plugging In':
+        'Beim Anstecken',
+    'Which apps and folders are searched, their order':
+        'Welche Apps und Ordner durchsucht werden, ihre Reihenfolge',
+    'While Saving Power':
+        'Beim Energiesparen',
+    'Without a Password':
+        'Ohne Passwort',
+    'Wobble When Shaken':
+        'Beim Schütteln wackeln',
+    '“Two cucumbers, no, two peppers” becomes “two peppers”':
+        'Aus „zwei Gurken, nein, zwei Paprika“ wird „zwei Paprika“',
 }

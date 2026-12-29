@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stand-in for the phone's Settings app: only the list of its panels.
+[ "$1" = --list ] || exit 1
+echo "Available panels:"
+for p in wifi network wwan bluetooth display background sound applications system users brand-new; do
+    printf '\t%s\n' "$p"
+done

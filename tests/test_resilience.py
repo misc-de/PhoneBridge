@@ -92,6 +92,28 @@ class Connection(unittest.TestCase):
         self.assertEqual([a["every"] for _c, a in asked], [dark, light, dark, light])
         self.assertTrue(self.dev.online)
 
+    def test_how_often_with_the_display_off_is_a_setting(self):
+        self.dev.start()
+        self.assertTrue(run_loop_until(lambda: self.dev.online and self.dev.status, 15))
+        self.dev._handle(json.dumps({"event": "status", "data": {"display_on": False}}))
+        with mock.patch.object(self.dev, "request") as request:
+            self.dev.set_ping_dark(600)             # at once, and the agent hears it
+            self.assertEqual(self.dev._ping_every, 600)
+            self.assertEqual(request.call_args.args[:2], ("ping", {"every": 600}))
+            self.dev.set_ping_dark(600)
+            self.assertEqual(request.call_count, 1)
+            self.dev.set_ping_dark(connection.PING_EVERY)       # as with the display on
+            self.assertEqual(self.dev._ping_every, connection.PING_EVERY)
+            self.dev._handle(json.dumps({"event": "status", "data": {"display_on": True}}))
+            self.assertEqual(request.call_count, 2)
+            self.dev.set_ping_dark(120)             # the display is on: nothing changes yet
+            self.assertEqual(self.dev._ping_every, connection.PING_EVERY)
+            self.dev._handle(json.dumps({"event": "status", "data": {"display_on": False}}))
+            self.assertEqual(self.dev._ping_every, 120)
+            for damaged in (1, "often", None, [300]):       # config.json edited by hand
+                self.dev.set_ping_dark(damaged)
+                self.assertEqual(self.dev._ping_every, connection.PING_EVERY_DARK)
+
     def test_a_new_agent_hears_of_the_rare_pings_at_once(self):
         self.dev.status = {"display_on": False}         # from the connection before
         with mock.patch.object(self.dev, "_ping") as ping:

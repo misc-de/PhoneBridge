@@ -15,6 +15,19 @@ FEEDBACK_PROFILES = (("full", N_("Sound and vibration")), ("quiet", N_("Vibratio
                      ("silent", N_("Silent")))
 
 
+def confirm_wifi_off(parent, go, cancel):
+    """Asks before the phone's Wi-Fi goes off: PhoneBridge may need it."""
+    dialog = Adw.AlertDialog(
+        heading=_("Switch off Wi-Fi?"),
+        body=_("If PhoneBridge reaches the phone over Wi-Fi, the connection "
+               "drops and only comes back once Wi-Fi is on again – on the phone."))
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("off", _("Switch off"))
+    dialog.set_response_appearance("off", Adw.ResponseAppearance.DESTRUCTIVE)
+    dialog.connect("response", lambda d, response: go() if response == "off" else cancel())
+    dialog.present(parent.get_root())
+
+
 class QuickSettings:
     """Not a page: its groups go into one (self.groups)."""
 
@@ -88,6 +101,11 @@ class QuickSettings:
             wifi = s.get("wifi")
             self._show(self.wifi_switch, wifi is not None)
             self.wifi_switch.set_active(bool(wifi and wifi.get("enabled")))
+            fixed = bool(wifi) and wifi.get("fixed", False)     # PocketArch: not over SSH
+            self.wifi_switch.set_subtitle(
+                _("Can only be changed on the phone itself") if fixed else "")
+            if fixed:
+                self.wifi_switch.set_sensitive(False)
             vol = s.get("volume")
             self._show(self.volume, vol is not None)
             if vol and not self._volume_source:
@@ -239,22 +257,8 @@ class QuickSettings:
         if self.wifi_switch.get_active():
             self._request("wifi.set", {"on": True})
             return
-        dialog = Adw.AlertDialog(
-            heading=_("Switch off Wi-Fi?"),
-            body=_("If PhoneBridge reaches the phone over Wi-Fi, the connection "
-                   "drops and only comes back once Wi-Fi is on again – on the phone."))
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("off", _("Switch off"))
-        dialog.set_response_appearance("off", Adw.ResponseAppearance.DESTRUCTIVE)
-
-        def answered(d, response):
-            if response == "off":
-                self._request("wifi.set", {"on": False})
-            else:
-                self.update()
-
-        dialog.connect("response", answered)
-        dialog.present(self.groups[0].get_root())
+        confirm_wifi_off(self.groups[0], lambda: self._request("wifi.set", {"on": False}),
+                         self.update)
 
     def _on_volume(self, *args):
         if self._updating:

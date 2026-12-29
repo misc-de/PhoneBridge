@@ -29,14 +29,18 @@ TIMEOUTS = {"sms.send": 120, "pim.sources": 90, "contacts.list": 150,
             "calendar.save": 150, "calendar.delete": 150, "voicebox.audio": 120,
             "sms.delete_thread": 60, "sip.save": 60, "sip.delete": 60,
             "files.list": 60, "files.thumbs": 90, "files.delete": 300,
-            "screen.shot": 60, "desktop.check": 60, "hotspot.set": 60}
+            "screen.shot": 60, "desktop.check": 60, "hotspot.set": 60,
+            "settings.get": 60, "settings.set": 60, "settings.open": 45,
+            "bluetooth.connect": 60, "background.thumbs": 90}
 # a ping this often; no answer in PING_TIMEOUT and the connection is dead
 PING_EVERY = 20
 PING_TIMEOUT = 20
 # while the phone's display is off: every ping wakes the phone from its sleep.
 # One every 20 s, with ssh's own keepalive in between, woke a Volla Phone
-# Plinius 430 times an hour, all night
+# Plinius 430 times an hour, all night. How often is a setting ("ping_dark"
+# in config.py, one of PING_CHOICES; the agent takes up to 600)
 PING_EVERY_DARK = 300
+PING_CHOICES = (20, 60, 120, 300, 600)
 
 
 def ssh_argv(device, command=BOOTSTRAP, low_delay=False, password=False, keepalive=True):
@@ -104,6 +108,7 @@ class Device(GObject.Object):
         self._retry_source = 0
         self._ping_source = 0
         self._ping_every = PING_EVERY
+        self._ping_dark = PING_EVERY_DARK
         self._in_call = False
         self._running = False
 
@@ -232,7 +237,12 @@ class Device(GObject.Object):
         """Rarely while the phone's display is off - but not during a call: its
         sound may be at the PC, and a lost PC must give the microphone back."""
         dark = (self.status or {}).get("display_on") is False and not self._in_call
-        return PING_EVERY_DARK if dark else PING_EVERY
+        return self._ping_dark if dark else PING_EVERY
+
+    def set_ping_dark(self, seconds):
+        """How often to ping while the display is off - in effect at once."""
+        self._ping_dark = seconds if seconds in PING_CHOICES else PING_EVERY_DARK
+        self._adjust_ping()
 
     def _start_ping(self):
         self._stop_ping()
@@ -240,8 +250,8 @@ class Device(GObject.Object):
         self._ping_source = GLib.timeout_add_seconds(self._ping_every, self._ping)
 
     def _adjust_ping(self):
-        """The display went off or on, a call began or ended. A ping right away
-        tells the agent how long it is until the next one."""
+        """The display went off or on, a call began or ended, or the setting
+        changed. A ping right away tells the agent how long it is until the next one."""
         if self._ping_source and self._wanted_ping() != self._ping_every:
             self._start_ping()
             self._ping()
