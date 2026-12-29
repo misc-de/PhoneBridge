@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhoneBridge – Flatpak repository</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:3rem auto;padding:0 1rem;line-height:1.5}
+code,pre{background:#f4f4f4;border-radius:4px}pre{padding:1rem;overflow:auto}code{padding:.1rem .3rem}
+@media(prefers-color-scheme:dark){body{background:#1c1c1c;color:#e6e6e6}code,pre{background:#2b2b2b}a{color:#8ab4f8}}</style>
+</head><body>
+<h1>PhoneBridge</h1>
+<p>Your Linux phone on your Linux desktop. Signed Flatpak repository for <b>x86_64</b>.</p>
+<h2>Install</h2>
+<pre>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists phonebridge https://misc-de.github.io/PhoneBridge/io.github.miscde.PhoneBridge.flatpakrepo
+flatpak install --user phonebridge io.github.miscde.PhoneBridge
+flatpak run io.github.miscde.PhoneBridge</pre>
+<p>Flathub provides the GNOME runtime the app runs on. Updates from then on with <code>flatpak update</code>.</p>
+<p>Source: <a href="https://github.com/misc-de/PhoneBridge">github.com/misc-de/PhoneBridge</a>.</p>
+</body></html>
