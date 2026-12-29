@@ -69,6 +69,9 @@ fetch_public() {
     ostree --repo="$public" remote delete pages
 }
 
+# signed REF: whether its commit in the public repository has a signature
+signed() { [[ $(ostree --repo="$public" show "$1") =~ Found\ [0-9]+\ signature ]]; }
+
 # sign_into_public REPO: the app from REPO, not its Debug extension
 sign_into_public() {
     local gpgargs=(--gpg-sign="$key" --gpg-homedir="$gpghome") r
@@ -78,13 +81,13 @@ sign_into_public() {
     ostree --repo="$public" pull-local "$1" "$ref"
     [[ $(ostree --repo="$public" rev-parse "$ref") == "$(ostree --repo="$1" rev-parse "$ref")" ]] ||
         die "$public did not get the app"
-    flatpak build-sign "$public" "$id" master --arch="$arch" "${gpgargs[@]}"
+    signed "$ref" || flatpak build-sign "$public" "$id" master --arch="$arch" "${gpgargs[@]}"
     # A delta made before the signature would carry the unsigned commit
     rm -rf "$public/deltas" "$public/delta-indexes"
     flatpak build-update-repo --generate-static-deltas --prune --prune-depth=2 "${gpgargs[@]}" "$public"
     # AppStream commits are signed only when their content changed
     for r in $(ostree --repo="$public" refs); do
-        [[ $(ostree --repo="$public" show "$r") != *"Found 1 signature"* ]] || continue
+        ! signed "$r" || continue
         ostree --repo="$public" gpg-sign --gpg-homedir="$gpghome" \
             "$(ostree --repo="$public" rev-parse "$r")" "$key"
     done
