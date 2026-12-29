@@ -159,6 +159,7 @@ modules:
         path: ..
         skip:
           - .git
+          - build
           - build-flatpak
           - .flatpak-builder
           - htmlcov

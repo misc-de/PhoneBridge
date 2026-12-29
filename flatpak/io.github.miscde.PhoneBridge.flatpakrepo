@@ -1,0 +1,8 @@
+[Flatpak Repo]
+Title=PhoneBridge
+Url=https://misc-de.github.io/PhoneBridge/repo/
+Homepage=https://github.com/misc-de/PhoneBridge
+Comment=Your Linux phone on your Linux desktop
+Description=Signed Flatpak repository of PhoneBridge, the desktop app that connects to a Linux phone over SSH.
+Icon=https://misc-de.github.io/PhoneBridge/io.github.miscde.PhoneBridge.png
+GPGKey=mDMEazOE6BYJKwYBBAHaRw8BAQdAjZ1thK5lp4DCoJKSKNfFtZx6WqJRWUOMBe7i3xRZh1a0GFBob25lQnJpZGdlIEZsYXRwYWsgUmVwb4iQBBMWCgA4FiEEEYdn3TVKxESW8tZJKP3BWTVIhbwFAmszhOgCGwMFCwkIBwIGFQoJCAsCBBYCAwECHgECF4AACgkQKP3BWTVIhbwXrAEAtQYnCjuPcHw/wsMi1ie+nFJrUkNh35k0wMEdpSgdbAwBAJqvDQ8zfeRYQh95njBnQ+PsGo0fPm580Wuo58blxuYG

@@ -236,12 +236,19 @@ git clone https://github.com/misc-de/PhoneBridge.git
 cd PhoneBridge && ./install.sh
 ```
 
-Or as a Flatpak, built from a checkout (needs `flatpak-builder` and the GNOME 50 runtime):
+Or as a Flatpak (x86_64), from a signed repository; Flathub provides the GNOME 51 runtime:
 
 ```sh
-flatpak-builder --user --install --force-clean build-flatpak flatpak/io.github.miscde.PhoneBridge.yml
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists phonebridge https://misc-de.github.io/PhoneBridge/io.github.miscde.PhoneBridge.flatpakrepo
+flatpak install --user phonebridge io.github.miscde.PhoneBridge
 flatpak run io.github.miscde.PhoneBridge
 ```
+
+Updates come with `flatpak update`. If you installed the `.flatpak` file of a release up to 0.1.12,
+it gets none: `flatpak install --user --reinstall phonebridge io.github.miscde.PhoneBridge` moves it
+over to the repository, your settings stay. To build it yourself, from a checkout (needs
+`flatpak-builder`): `tools/flatpak.sh` makes `build/flatpak/PhoneBridge-<version>.flatpak`.
 
 The Flatpak keeps the phones in the same `~/.config/phonebridge` as an install without it, and
 Flatpak updates it, not PhoneBridge. FreeRDP's client for the desktop session comes along

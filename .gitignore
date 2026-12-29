@@ -7,3 +7,4 @@ htmlcov/
 .pytest_cache/
 build-flatpak/
 .flatpak-builder/
+/build/
